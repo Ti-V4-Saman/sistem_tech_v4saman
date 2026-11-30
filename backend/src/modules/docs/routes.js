@@ -8,6 +8,18 @@ import { createId, slugify } from '../../utils/id.js';
 export const docRoutes = Router();
 docRoutes.use(authenticate);
 
+const DOCUMENT_VISIBILITIES = new Set(['public', 'internal', 'private']);
+
+function normalizeDocumentVisibility(value, fallback = 'internal') {
+  if (value === undefined || value === null || value === '') return fallback;
+  const normalized = String(value).trim().toLowerCase();
+  if (normalized === 'restricted') return 'internal';
+  if (!DOCUMENT_VISIBILITIES.has(normalized)) {
+    throw new HttpError(400, 'Visibilidade inválida. Use public, internal ou private.');
+  }
+  return normalized;
+}
+
 const DOC_TEMPLATES = [
   {
     id: 'procedimento-operacional',
@@ -37,6 +49,14 @@ const DOC_TEMPLATES = [
 
 function mapDoc(row, tagMap = new Map()) {
   const tags = tagMap.get(row.id) || [];
+  const normalizedCategory = String(row.category || '').toLowerCase();
+  const type = normalizedCategory === 'pdf'
+    ? 'pdf'
+    : normalizedCategory === 'docx'
+      ? 'docx'
+      : normalizedCategory === 'ticket'
+        ? 'ticket'
+        : 'document';
   return {
     id: row.id,
     clientId: row.client_id,
@@ -52,7 +72,7 @@ function mapDoc(row, tagMap = new Map()) {
     authorUserId: row.author_user_id,
     tags,
     relatedDocumentIds: row.related_document_ids || [],
-    type: row.category === 'PDF' ? 'pdf' : row.category === 'DOCX' ? 'docx' : 'document',
+    type,
     publishedAt: row.published_at,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -290,8 +310,12 @@ docRoutes.get('/:id/versions', requirePermission('docs.view'), asyncHandler(asyn
   const params = [req.params.id, req.user.organization_id];
   if (!isAdmin(req.user)) {
     whereSql += ` AND (
-      d.author_user_id = ? OR (
-        d.status = 'published' AND (
+      LOWER(COALESCE(d.category, '')) = 'ticket'
+      OR d.author_user_id = ?
+      OR LOWER(COALESCE(d.visibility, 'internal')) = 'public'
+      OR (
+        LOWER(COALESCE(d.visibility, 'internal')) NOT IN ('public', 'private')
+        AND d.status = 'published' AND (
           NOT EXISTS (SELECT 1 FROM document_tags dt WHERE dt.document_id = d.id)
           OR EXISTS (
             SELECT 1 FROM document_tags dt
@@ -330,9 +354,12 @@ docRoutes.get('/', requirePermission('docs.view'), asyncHandler(async (req, res)
 
   if (!isAdmin(req.user)) {
     whereSql += ` AND (
-      d.author_user_id = ? 
+      LOWER(COALESCE(d.category, '')) = 'ticket'
+      OR d.author_user_id = ?
+      OR LOWER(COALESCE(d.visibility, 'internal')) = 'public'
       OR (
-        d.status = 'published' 
+        LOWER(COALESCE(d.visibility, 'internal')) NOT IN ('public', 'private')
+        AND d.status = 'published'
         AND (
           NOT EXISTS (
             SELECT 1 FROM document_tags dt WHERE dt.document_id = d.id
@@ -363,9 +390,12 @@ docRoutes.get('/:id', requirePermission('docs.view'), asyncHandler(async (req, r
 
   if (!isAdmin(req.user)) {
     whereSql += ` AND (
-      d.author_user_id = ?
+      LOWER(COALESCE(d.category, '')) = 'ticket'
+      OR d.author_user_id = ?
+      OR LOWER(COALESCE(d.visibility, 'internal')) = 'public'
       OR (
-        d.status = 'published'
+        LOWER(COALESCE(d.visibility, 'internal')) NOT IN ('public', 'private')
+        AND d.status = 'published'
         AND (
           NOT EXISTS (
             SELECT 1 FROM document_tags dt WHERE dt.document_id = d.id
@@ -400,13 +430,17 @@ docRoutes.post('/', requirePermission('docs.create'), audit('document', 'create'
   if (!title) throw new HttpError(400, 'Title is required.');
 
   const id = createId();
-  const finalCategory = category || (type === 'pdf' ? 'PDF' : type === 'docx' ? 'DOCX' : null);
+  const finalCategory = category || (type === 'pdf' ? 'PDF' : type === 'docx' ? 'DOCX' : type === 'ticket' ? 'TICKET' : null);
+  const finalVisibility = type === 'ticket' ? 'public' : normalizeDocumentVisibility(visibility);
+  if (type !== 'ticket' && finalVisibility !== 'internal' && req.user.access_role_slug !== 'super-admin') {
+    throw new HttpError(403, 'Apenas super admins podem definir a visibilidade de documentos.');
+  }
   await query(
     `INSERT INTO documents (id, organization_id, client_id, folder_id, icon, title, slug, content, category, visibility, status, author_user_id)
      SELECT ?, ?, ?, f.id, ?, ?, ?, ?, ?, ?, ?, ?
        FROM (SELECT 1) seed
        LEFT JOIN document_folders f ON f.id = ? AND f.organization_id = ?`,
-    [id, req.user.organization_id, clientId || null, normalizeIcon(icon, '📄'), title, slugify(title), content || '', finalCategory, visibility, status, req.user.id, folderId || null, req.user.organization_id]
+    [id, req.user.organization_id, clientId || null, normalizeIcon(icon, '📄'), title, slugify(title), content || '', finalCategory, finalVisibility, status, req.user.id, folderId || null, req.user.organization_id]
   );
   await syncDocumentTags(id, req.user.organization_id, tags);
   await syncDocumentRelations(id, req.user.organization_id, relatedDocumentIds);
@@ -432,6 +466,13 @@ docRoutes.patch('/:id', audit('document', 'update'), asyncHandler(async (req, re
   if (status !== undefined && status !== previous.status && !admin) {
     throw new HttpError(403, 'Apenas administradores podem alterar a publicação do documento.');
   }
+  const nextCategory = category ?? previous.category;
+  const nextVisibility = String(nextCategory || '').toLowerCase() === 'ticket'
+    ? 'public'
+    : normalizeDocumentVisibility(visibility, previous.visibility || 'internal');
+  if (visibility !== undefined && nextVisibility !== normalizeDocumentVisibility(previous.visibility) && req.user.access_role_slug !== 'super-admin') {
+    throw new HttpError(403, 'Apenas super admins podem alterar a visibilidade de documentos.');
+  }
 
   let resolvedFolderId = previous.folder_id;
   if (folderId !== undefined) {
@@ -455,8 +496,8 @@ docRoutes.patch('/:id', audit('document', 'update'), asyncHandler(async (req, re
       title ?? previous.title,
       title ? slugify(title) : previous.slug,
       content ?? previous.content,
-      category ?? previous.category,
-      visibility ?? previous.visibility,
+      nextCategory,
+      nextVisibility,
       status ?? previous.status,
       resolvedFolderId,
       normalizeIcon(icon ?? previous.icon, '📄'),

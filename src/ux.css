@@ -338,6 +338,7 @@ textarea.editor-sidebar__input, textarea.form-input { padding-top: 11px; line-he
 /* Users and access control */
 .users-page { display: grid; gap: 22px; animation: fadeIn .22s ease; }
 .users-page__header { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.users-page__header--embedded .page-header__title { font-size: 24px; }
 .users-page__header .page-header__subtitle { margin-bottom: 0; }
 .user-metric-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .user-metric-card { min-height: 118px; display: flex; align-items: center; gap: 16px; padding: 20px; overflow: hidden; position: relative; border: 1px solid var(--border); border-radius: 18px; background: var(--bg-card); box-shadow: var(--sh-xs); }

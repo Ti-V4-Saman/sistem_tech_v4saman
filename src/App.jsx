@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState, useEffect } from "react";
-import { Routes, Route, useNavigate, useLocation, Link } from "react-router-dom";
+import { Routes, Route, useNavigate, useLocation, Link, Navigate } from "react-router-dom";
 import { api } from "./services/api";
 import { Icons } from "./icons/Icons";
 import { LoadingSpinner } from "./components/ui/LoadingSpinner";
@@ -12,7 +12,6 @@ const PageDashboard = lazy(() => import("./pages/Dashboard/PageDashboard"));
 const PageBriuDashboard = lazy(() => import("./pages/Dashboards/PageBriuDashboard"));
 const PageClients = lazy(() => import("./pages/Clients/PageClients"));
 const PageDocuments = lazy(() => import("./pages/Documents/PageDocuments"));
-const PageUsers = lazy(() => import("./pages/Users/PageUsers"));
 const PageProfile = lazy(() => import("./pages/Profile/PageProfile"));
 const PageSettings = lazy(() => import("./pages/Settings/PageSettings"));
 const PageHelp = lazy(() => import("./pages/Help/PageHelp"));
@@ -34,7 +33,6 @@ const NAV = [
   { id: "telephony", path: "/telefonia", label: "Telefonia", section: "Operação", icon: <Icons.Phone />, isAdminOnly: true },
   { id: "flows", path: "/fluxos", label: "Modelos de Fluxos", section: "Operação", icon: <Icons.Zap />, requiresAdmin: true },
   { id: "alerts", path: "/alertas", label: "Alertas", section: "Operação", icon: <Icons.Bell />, isAdminOnly: true },
-  { id: "users", path: "/usuarios", label: "Usuários", section: "Administração", icon: <Icons.Users />, isAdminOnly: true },
   { id: "control", path: "/controle", label: "Área de Controle", section: "Administração", icon: <Icons.Lock />, isAdminOnly: true },
   { id: "settings", path: "/configuracoes", label: "Configurações", section: "Administração", icon: <Icons.Settings />, isAdminOnly: true },
   { id: "about", path: "/sobre-nos", label: "Sobre Nós", section: "Suporte", icon: <Icons.Sparkles /> },
@@ -159,6 +157,7 @@ export default function App() {
     let targetPath = "/";
     const navItem = NAV.find(item => item.id === targetPage);
     if (navItem) targetPath = navItem.path;
+    else if (targetPage === "users") targetPath = "/controle?secao=usuarios";
     else if (targetPage === "settings") targetPath = "/configuracoes";
     else if (targetPage === "profile") targetPath = "/perfil";
     else if (targetPage === "home") targetPath = "/";
@@ -405,7 +404,7 @@ export default function App() {
                   <Route path="/telefonia" element={isSuperAdmin ? <PageTelephony permissions={session?.permissions || []} /> : <div style={{ color: "var(--text-muted)", padding: "40px", textAlign: "center" }}>Acesso negado.</div>} />
                   <Route path="/fluxos" element={isAdmin ? <PageFlowTemplates permissions={session?.permissions || []} session={session} setPage={navigateTo} /> : <div style={{ color: "var(--text-muted)", padding: "40px", textAlign: "center" }}>Acesso negado.</div>} />
                   <Route path="/alertas" element={isSuperAdmin ? <PageAlerts permissions={session?.permissions || []} /> : <div style={{ color: "var(--text-muted)", padding: "40px", textAlign: "center" }}>Acesso negado.</div>} />
-                  <Route path="/usuarios" element={isSuperAdmin ? <PageUsers /> : <div style={{ color: "var(--text-muted)", padding: "40px", textAlign: "center" }}>Acesso negado.</div>} />
+                  <Route path="/usuarios" element={isSuperAdmin ? <Navigate to="/controle?secao=usuarios" replace /> : <div style={{ color: "var(--text-muted)", padding: "40px", textAlign: "center" }}>Acesso negado.</div>} />
                   <Route path="/perfil" element={<PageProfile session={session} onSessionUpdate={setSession} />} />
                   <Route path="/configuracoes" element={isSuperAdmin ? <PageSettings session={session} /> : <div style={{ color: "var(--text-muted)", padding: "40px", textAlign: "center" }}>Acesso negado.</div>} />
                   <Route path="/controle" element={isSuperAdmin ? <PageControlArea /> : <div style={{ color: "var(--text-muted)", padding: "40px", textAlign: "center" }}>Acesso negado.</div>} />

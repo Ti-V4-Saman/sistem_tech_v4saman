@@ -1,10 +1,24 @@
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { api } from "../../services/api";
 import { Icons } from "../../icons/Icons";
+import PageUsers from "../Users/PageUsers";
 
 const TAB_TOOLS = "tools";
 const TAB_FINANCIAL = "financial";
 const TAB_ACCESS = "access";
+const TAB_DOCUMENTS = "documents";
+const TAB_USERS = "users";
+
+const URL_TO_TAB = {
+  ferramentas: TAB_TOOLS,
+  financeiro: TAB_FINANCIAL,
+  acessos: TAB_ACCESS,
+  documentos: TAB_DOCUMENTS,
+  usuarios: TAB_USERS,
+};
+
+const TAB_TO_URL = Object.fromEntries(Object.entries(URL_TO_TAB).map(([url, tab]) => [tab, url]));
 
 const CONTROL_COLUMNS = {
   [TAB_TOOLS]: [
@@ -28,35 +42,62 @@ const CONTROL_COLUMNS = {
     { key: "password", label: "Senha" },
     { key: "notes", label: "Obs" },
   ],
+  [TAB_DOCUMENTS]: [
+    { key: "title", label: "Documento", value: item => `${item.title || ""} ${item.author || ""}` },
+    { key: "type", label: "Tipo", value: item => item.type === "ticket" ? "ticket" : item.category || item.type || "documento" },
+    { key: "status", label: "Publicação" },
+    { key: "visibility", label: "Visibilidade", value: item => getVisibilityLabel(item) },
+  ],
 };
 
 function normalizeFilterValue(value) {
   return String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
+function getVisibilityLabel(document) {
+  if (document?.type === "ticket") return "Todos (ticket)";
+  if (document?.visibility === "public") return "Todos";
+  if (document?.visibility === "private") return "Somente autor e admins";
+  return "Por tags e publicação";
+}
+
 export default function PageControlArea() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState(TAB_TOOLS);
-  const [data, setData] = useState({ [TAB_TOOLS]: [], [TAB_FINANCIAL]: [], [TAB_ACCESS]: [] });
+  const [data, setData] = useState({ [TAB_TOOLS]: [], [TAB_FINANCIAL]: [], [TAB_ACCESS]: [], [TAB_DOCUMENTS]: [] });
   const [loading, setLoading] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
-  const [filters, setFilters] = useState({ [TAB_TOOLS]: {}, [TAB_FINANCIAL]: {}, [TAB_ACCESS]: {} });
+  const [filters, setFilters] = useState({ [TAB_TOOLS]: {}, [TAB_FINANCIAL]: {}, [TAB_ACCESS]: {}, [TAB_DOCUMENTS]: {}, [TAB_USERS]: {} });
+  const [savingDocumentId, setSavingDocumentId] = useState(null);
 
-  const columns = CONTROL_COLUMNS[activeTab];
-  const activeFilters = filters[activeTab];
-  const filteredItems = useMemo(() => data[activeTab].filter(item => columns.every(column => {
+  const columns = CONTROL_COLUMNS[activeTab] || [];
+  const activeFilters = filters[activeTab] || {};
+  const activeData = data[activeTab] || [];
+  const filteredItems = useMemo(() => activeData.filter(item => columns.every(column => {
     const term = normalizeFilterValue(activeFilters[column.key]).trim();
     if (!term) return true;
     const rawValue = column.value ? column.value(item) : item[column.key];
     return normalizeFilterValue(rawValue).includes(term);
-  })), [activeFilters, activeTab, columns, data]);
+  })), [activeData, activeFilters, columns]);
 
   const setColumnFilter = (key, value) => {
     setFilters(current => ({ ...current, [activeTab]: { ...current[activeTab], [key]: value } }));
   };
 
   const hasActiveFilters = Object.values(activeFilters).some(value => String(value || "").trim());
+  const isRegistryTab = [TAB_TOOLS, TAB_FINANCIAL, TAB_ACCESS].includes(activeTab);
+
+  const changeTab = (tab) => {
+    setActiveTab(tab);
+    setSearchParams(tab === TAB_TOOLS ? {} : { secao: TAB_TO_URL[tab] }, { replace: true });
+  };
+
+  useEffect(() => {
+    const requestedTab = URL_TO_TAB[searchParams.get("secao")] || TAB_TOOLS;
+    setActiveTab(requestedTab);
+  }, [searchParams]);
 
   useEffect(() => {
     async function fetchData() {
@@ -71,6 +112,9 @@ export default function PageControlArea() {
         } else if (activeTab === TAB_ACCESS) {
           const res = await api.getControlAccess();
           setData(prev => ({ ...prev, [TAB_ACCESS]: res }));
+        } else if (activeTab === TAB_DOCUMENTS) {
+          const res = await api.getDocs();
+          setData(prev => ({ ...prev, [TAB_DOCUMENTS]: res }));
         }
       } catch (e) {
         console.error("Erro ao buscar dados", e);
@@ -124,6 +168,22 @@ export default function PageControlArea() {
     }
   };
 
+  const handleDocumentVisibility = async (document, visibility) => {
+    if (document.type === "ticket") return;
+    setSavingDocumentId(document.id);
+    try {
+      const updated = await api.updateDoc(document.id, { visibility });
+      setData(current => ({
+        ...current,
+        [TAB_DOCUMENTS]: current[TAB_DOCUMENTS].map(item => item.id === document.id ? updated : item),
+      }));
+    } catch (error) {
+      alert(error.message || "Não foi possível alterar a visibilidade do documento.");
+    } finally {
+      setSavingDocumentId(null);
+    }
+  };
+
   return (
     <div className="page" style={{ padding: "32px", maxWidth: "1200px", margin: "0 auto", animation: "fadeIn 0.3s ease" }}>
       <header style={{ marginBottom: "24px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -132,24 +192,37 @@ export default function PageControlArea() {
             <Icons.Lock /> Área de Controle
           </h1>
           <p style={{ color: "var(--text-muted)", marginTop: "4px", fontSize: "14px" }}>
-            Acesso restrito para administradores gerenciarem credenciais e acessos.
+            Centralize usuários, visibilidade de documentos, credenciais e controles administrativos.
           </p>
         </div>
-        <button className="btn btn--primary" onClick={handleCreate}>
+        {isRegistryTab && <button className="btn btn--primary" onClick={handleCreate}>
           <Icons.Plus /> Adicionar Novo
-        </button>
+        </button>}
       </header>
 
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", marginBottom: "24px", flexWrap: "wrap" }}>
-        <div style={{ display: "flex", gap: "2px", background: "var(--bg-secondary)", padding: "4px", borderRadius: "12px", width: "max-content" }}>
-          <TabButton active={activeTab === TAB_TOOLS} onClick={() => setActiveTab(TAB_TOOLS)}>Ferramentas TI</TabButton>
-          <TabButton active={activeTab === TAB_FINANCIAL} onClick={() => setActiveTab(TAB_FINANCIAL)}>Controle Financeiro</TabButton>
-          <TabButton active={activeTab === TAB_ACCESS} onClick={() => setActiveTab(TAB_ACCESS)}>Base de Acessos</TabButton>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "2px", background: "var(--bg-secondary)", padding: "4px", borderRadius: "12px", width: "max-content", maxWidth: "100%" }}>
+          <TabButton active={activeTab === TAB_TOOLS} onClick={() => changeTab(TAB_TOOLS)}>Ferramentas TI</TabButton>
+          <TabButton active={activeTab === TAB_FINANCIAL} onClick={() => changeTab(TAB_FINANCIAL)}>Controle Financeiro</TabButton>
+          <TabButton active={activeTab === TAB_ACCESS} onClick={() => changeTab(TAB_ACCESS)}>Base de Acessos</TabButton>
+          <TabButton active={activeTab === TAB_DOCUMENTS} onClick={() => changeTab(TAB_DOCUMENTS)}>Documentos</TabButton>
+          <TabButton active={activeTab === TAB_USERS} onClick={() => changeTab(TAB_USERS)}>Usuários</TabButton>
         </div>
-        {hasActiveFilters && <button type="button" className="btn btn--ghost btn--sm" onClick={() => setFilters(current => ({ ...current, [activeTab]: {} }))}>Limpar filtros</button>}
+        {columns.length > 0 && hasActiveFilters && <button type="button" className="btn btn--ghost btn--sm" onClick={() => setFilters(current => ({ ...current, [activeTab]: {} }))}>Limpar filtros</button>}
       </div>
 
-      <div style={{ background: "var(--bg-card)", border: "1px solid var(--border)", borderRadius: "12px", overflow: "hidden" }}>
+      {activeTab === TAB_USERS ? <PageUsers embedded /> : activeTab === TAB_DOCUMENTS ? (
+        <DocumentVisibilityPanel
+          items={filteredItems}
+          columns={columns}
+          filters={activeFilters}
+          loading={loading}
+          savingDocumentId={savingDocumentId}
+          onFilter={setColumnFilter}
+          onVisibilityChange={handleDocumentVisibility}
+          hasActiveFilters={hasActiveFilters}
+        />
+      ) : <div style={{ background: "var(--bg-card)", border: "1px solid var(--border)", borderRadius: "12px", overflow: "hidden" }}>
         {loading ? (
           <div style={{ padding: "40px", textAlign: "center", color: "var(--text-muted)" }}>Carregando...</div>
         ) : (
@@ -218,12 +291,67 @@ export default function PageControlArea() {
             </table>
           </div>
         )}
-      </div>
+      </div>}
 
       {isModalOpen && (
         <Modal activeTab={activeTab} item={editingItem} onClose={() => setIsModalOpen(false)} onSave={handleSave} />
       )}
     </div>
+  );
+}
+
+function DocumentVisibilityPanel({ items, columns, filters, loading, savingDocumentId, onFilter, onVisibilityChange, hasActiveFilters }) {
+  return (
+    <section style={{ display: "grid", gap: "14px" }}>
+      <div style={{ display: "flex", alignItems: "flex-start", gap: "12px", padding: "15px 17px", border: "1px solid var(--border)", borderRadius: "12px", background: "color-mix(in srgb, var(--color-primary) 5%, var(--bg-card))" }}>
+        <span style={{ display: "grid", placeItems: "center", flex: "0 0 36px", width: "36px", height: "36px", borderRadius: "11px", color: "var(--color-primary)", background: "color-mix(in srgb, var(--color-primary) 12%, var(--bg-card))" }}><Icons.Eye /></span>
+        <div>
+          <strong style={{ display: "block", color: "var(--text-primary)", fontSize: "13px" }}>Controle de visibilidade</strong>
+          <span style={{ display: "block", marginTop: "3px", color: "var(--text-muted)", fontSize: "11px", lineHeight: 1.5 }}>Defina quem pode encontrar e abrir cada documento. Tickets permanecem visíveis para todos e não podem ser restringidos.</span>
+        </div>
+      </div>
+
+      <div style={{ background: "var(--bg-card)", border: "1px solid var(--border)", borderRadius: "12px", overflow: "hidden" }}>
+        {loading ? <div style={{ padding: "40px", textAlign: "center", color: "var(--text-muted)" }}>Carregando documentos...</div> : (
+          <div style={{ overflowX: "auto" }}>
+            <table style={{ width: "100%", minWidth: "760px", borderCollapse: "collapse", textAlign: "left" }}>
+              <thead style={{ background: "var(--bg-secondary)", fontSize: "12px", textTransform: "uppercase", letterSpacing: "0.5px", color: "var(--text-muted)" }}>
+                <tr>{columns.map(column => <ColumnFilterHeader key={column.key} column={column} value={filters[column.key] || ""} onChange={onFilter} />)}</tr>
+              </thead>
+              <tbody>
+                {items.map(document => {
+                  const isTicket = document.type === "ticket";
+                  const visibility = isTicket ? "public" : ["public", "private"].includes(document.visibility) ? document.visibility : "internal";
+                  return (
+                    <tr key={document.id} style={{ borderBottom: "1px solid var(--border)" }}>
+                      <td style={tdStyle}><div style={{ fontWeight: 700, color: "var(--text-primary)" }}>{document.title}</div><div style={{ marginTop: "3px", color: "var(--text-muted)", fontSize: "11px" }}>Por {document.author || "Sistema"}</div></td>
+                      <td style={tdStyle}><span className="badge badge--default">{isTicket ? "Ticket" : document.category || document.type || "Documento"}</span></td>
+                      <td style={tdStyle}>{document.status === "published" ? "Publicado" : document.status === "archived" ? "Arquivado" : "Rascunho"}</td>
+                      <td style={{ ...tdStyle, minWidth: "220px" }}>
+                        <select
+                          className="editor-sidebar__select"
+                          value={visibility}
+                          onChange={event => onVisibilityChange(document, event.target.value)}
+                          disabled={isTicket || savingDocumentId === document.id}
+                          aria-label={`Visibilidade de ${document.title}`}
+                          title={isTicket ? "Tickets são sempre visíveis para todos" : "Alterar visibilidade"}
+                        >
+                          <option value="public">Todos</option>
+                          <option value="internal">Por tags e publicação</option>
+                          <option value="private">Somente autor e admins</option>
+                        </select>
+                        {isTicket && <small style={{ display: "block", marginTop: "5px", color: "var(--text-muted)" }}>Regra fixa para tickets</small>}
+                      </td>
+                    </tr>
+                  );
+                })}
+                {items.length === 0 && <tr><td colSpan={4} style={{ padding: "32px", textAlign: "center", color: "var(--text-muted)" }}>{hasActiveFilters ? "Nenhum documento corresponde aos filtros." : "Nenhum documento encontrado."}</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 

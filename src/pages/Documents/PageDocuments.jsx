@@ -758,7 +758,13 @@ function DocumentEditor({ doc, tags = [], folders = [], documents = [], initialE
               </div>
               {canEdit && (
                 <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: -12, marginBottom: 16 }}>
-                  Para controlar a visibilidade após publicado, adicione a tag "Todos", ou o nome exato da Função (ex: Atendimento) ou Squad do time.
+                  {doc?.type === "ticket"
+                    ? "Documentos do tipo ticket ficam visíveis para todos, independentemente do status ou das tags."
+                    : doc?.visibility === "public"
+                      ? "Este documento está visível para todos por configuração da Área de Controle."
+                      : doc?.visibility === "private"
+                        ? "Este documento está restrito ao autor e aos administradores."
+                    : 'Para controlar a visibilidade após publicado, adicione a tag "Todos", ou o nome exato da Função (ex: Atendimento) ou Squad do time.'}
                 </div>
               )}
               </div>
@@ -818,11 +824,11 @@ function DocumentEditor({ doc, tags = [], folders = [], documents = [], initialE
             ) : (
               <div className={`doc-publication-card doc-publication-card--${status}`}>
                 <strong>{status === "published" ? "Publicado" : status === "archived" ? "Arquivado" : "Rascunho"}</strong>
-                <span>{status === "published" ? "Disponível para as pessoas autorizadas pelas tags." : status === "archived" ? "Fora da navegação principal." : "Visível apenas para o autor e administradores."}</span>
+                <span>{doc?.type === "ticket" ? "Ticket visível para todos os usuários." : doc?.visibility === "public" ? "Visível para todos por configuração administrativa." : doc?.visibility === "private" ? "Visível somente para o autor e administradores." : status === "published" ? "Disponível para as pessoas autorizadas pelas tags." : status === "archived" ? "Fora da navegação principal." : "Visível apenas para o autor e administradores."}</span>
               </div>
             )}
           </div>
-          {canEdit && isAdmin && <div className="doc-sidebar-hint">Ao publicar, o documento fica disponível conforme as tags de função e squad.</div>}
+          {canEdit && isAdmin && <div className="doc-sidebar-hint">{doc?.type === "ticket" ? "Tickets permanecem visíveis para todos, mesmo como rascunho ou arquivados." : doc?.visibility === "public" ? "A Área de Controle definiu acesso para todos." : doc?.visibility === "private" ? "A Área de Controle restringiu o acesso ao autor e administradores." : "Ao publicar, o documento fica disponível conforme as tags de função e squad."}</div>}
         </div>
 
         {canEdit && (

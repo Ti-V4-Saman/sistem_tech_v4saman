@@ -25,7 +25,7 @@ function userToForm(user) {
   };
 }
 
-export default function PageUsers() {
+export default function PageUsers({ embedded = false }) {
   const [users, setUsers] = useState([]);
   const [metadata, setMetadata] = useState(DEFAULT_METADATA);
   const [loading, setLoading] = useState(true);
@@ -184,10 +184,10 @@ export default function PageUsers() {
   return (
     <div className="users-page">
       {feedback && <div className={`user-feedback user-feedback--${feedback.type}`} role="status" aria-live="polite"><span>{feedback.type === "success" ? "✓" : "!"}</span>{feedback.text}<button type="button" onClick={() => setFeedback(null)} aria-label="Fechar aviso">×</button></div>}
-      <header className="users-page__header">
+      <header className={`users-page__header ${embedded ? "users-page__header--embedded" : ""}`}>
         <div>
-          <div className="page-header__greeting">Configurações</div>
-          <h1 className="page-header__title">Controle de acesso</h1>
+          <div className="page-header__greeting">{embedded ? "Área de Controle" : "Configurações"}</div>
+          <h1 className="page-header__title">{embedded ? "Usuários" : "Controle de acesso"}</h1>
           <p className="page-header__subtitle">Gerencie usuários, perfis organizacionais e disponibilidade de acesso.</p>
         </div>
         <button type="button" className="btn btn--primary" onClick={() => openDrawer()}><Icons.Plus /> Novo usuário</button>
