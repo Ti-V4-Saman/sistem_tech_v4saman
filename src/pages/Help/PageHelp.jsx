@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
-import { api } from "../../services/api";
+import { useMemo, useState } from "react";
 import { Icons } from "../../icons/Icons";
 
 const GUIDES = [
@@ -32,18 +31,7 @@ const GUIDES = [
 
 export default function PageHelp({ setPage, session }) {
   const [query, setQuery] = useState("");
-  const [clients, setClients] = useState([]);
-  const [ticket, setTicket] = useState({ clientId: "", title: "", description: "", type: "support", priority: "medium" });
-  const [sending, setSending] = useState(false);
-  const [message, setMessage] = useState(null);
-  const permissions = session?.permissions || [];
   const isAdmin = ["admin", "super-admin"].includes(session?.user?.accessRoleSlug);
-  const canCreateTicket = permissions.includes("tickets.create") || permissions.includes("*");
-
-  useEffect(() => {
-    if (!canCreateTicket) return;
-    api.getClients().then(setClients).catch(() => setClients([]));
-  }, [canCreateTicket]);
 
   const visibleGuides = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -51,27 +39,12 @@ export default function PageHelp({ setPage, session }) {
     return GUIDES.filter(guide => `${guide.title} ${guide.summary} ${guide.keywords}`.toLowerCase().includes(term));
   }, [query]);
 
-  const submitTicket = async (event) => {
-    event.preventDefault();
-    setMessage(null);
-    setSending(true);
-    try {
-      await api.createTicket(ticket);
-      setTicket({ clientId: "", title: "", description: "", type: "support", priority: "medium" });
-      setMessage({ type: "success", text: "Chamado aberto. A equipe poderá acompanhar a solicitação pelo histórico." });
-    } catch (error) {
-      setMessage({ type: "error", text: error.message || "Não foi possível abrir o chamado." });
-    } finally {
-      setSending(false);
-    }
-  };
-
   return (
     <div className="support-page">
       <section className="support-hero">
         <div className="support-hero__eyebrow">Ajuda & Suporte</div>
         <h1>Como podemos ajudar?</h1>
-        <p>Encontre instruções por tarefa ou abra uma solicitação para o time responsável.</p>
+        <p>Encontre instruções rápidas para as tarefas mais frequentes do sistema.</p>
         <label className="support-search"><Icons.Search /><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Buscar por importação, telefonia, usuários, alertas..." />{query && <button type="button" onClick={() => setQuery("")} aria-label="Limpar busca">✕</button>}</label>
       </section>
 
@@ -82,7 +55,7 @@ export default function PageHelp({ setPage, session }) {
         {isAdmin && <button type="button" onClick={() => setPage("users")}><span><Icons.Shield /></span><div><strong>Controle de acesso</strong><small>Usuários e bloqueios</small></div></button>}
       </nav>
 
-      <div className="support-layout">
+      <div className="support-layout support-layout--guides-only">
         <section className="support-guides">
           <div className="support-section-heading"><div><span>Guias rápidos</span><h2>Resolva tarefas frequentes</h2></div><small>{visibleGuides.length} tópicos</small></div>
           <div className="support-guide-list">
@@ -97,22 +70,6 @@ export default function PageHelp({ setPage, session }) {
           </div>
         </section>
 
-        <aside className="support-contact">
-          <div className="support-contact__header"><span><Icons.HelpCircle /></span><div><h2>Precisa de ajuda?</h2><p>Abra um chamado com contexto suficiente para agilizar o atendimento.</p></div></div>
-          {canCreateTicket ? (
-            <form onSubmit={submitTicket} className="support-ticket-form">
-              {message && <div className={`form-message form-message--${message.type === "success" ? "success" : "danger"}`}>{message.text}</div>}
-              <div><label>Cliente relacionado *</label><select required value={ticket.clientId} onChange={event => setTicket(current => ({ ...current, clientId: event.target.value }))}><option value="">Selecione o cliente...</option>{clients.map(client => <option key={client.id} value={client.id}>{client.name}</option>)}</select></div>
-              <div className="g2"><div><label>Tipo</label><select value={ticket.type} onChange={event => setTicket(current => ({ ...current, type: event.target.value }))}><option value="support">Suporte</option><option value="incident">Incidente</option><option value="request">Solicitação</option></select></div><div><label>Prioridade</label><select value={ticket.priority} onChange={event => setTicket(current => ({ ...current, priority: event.target.value }))}><option value="low">Baixa</option><option value="medium">Média</option><option value="high">Alta</option><option value="urgent">Urgente</option></select></div></div>
-              <div><label>Assunto *</label><input required value={ticket.title} onChange={event => setTicket(current => ({ ...current, title: event.target.value }))} placeholder="Resuma o que precisa ser resolvido" /></div>
-              <div><label>Descrição *</label><textarea required value={ticket.description} onChange={event => setTicket(current => ({ ...current, description: event.target.value }))} placeholder="Descreva o cenário, resultado esperado e mensagens de erro..." /></div>
-              <button type="submit" className="btn btn--primary" disabled={sending}>{sending ? "Enviando..." : "Abrir chamado"}</button>
-            </form>
-          ) : (
-            <div className="support-no-permission"><Icons.Lock /><strong>Abertura de chamados indisponível</strong><p>Seu perfil não possui a permissão necessária. Procure um administrador.</p></div>
-          )}
-          <div className="support-contact__tip"><Icons.Lightbulb /><span>Inclua cliente, tela, horário e mensagem de erro para acelerar o diagnóstico.</span></div>
-        </aside>
       </div>
     </div>
   );

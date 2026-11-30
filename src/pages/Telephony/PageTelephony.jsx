@@ -6,6 +6,7 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { StatusPill } from "../../components/ui/StatusPill";
 import { formatCurrency } from "../../utils/formatters";
 import { TelephonyModal } from "./TelephonyModal";
+import { Icons } from "../../icons/Icons";
 
 function parseCsvRows(text, separator) {
   const rows = [];
@@ -484,11 +485,13 @@ export default function PageTelephony({ permissions = [] }) {
                       <div style={{ display: "inline-flex", alignItems: "center", justifyContent: "flex-end", gap: "8px", flexWrap: "nowrap" }}>
                         <button 
                           type="button"
-                          className="btn btn--ghost btn--sm" 
+                          className={`status-action ${item.status === 'ativo' ? 'status-action--deactivate' : 'status-action--activate'}`}
                           onClick={(e) => { e.stopPropagation(); handleToggleStatus(item); }}
                           title={item.status === 'ativo' ? 'Desativar linha' : 'Ativar linha'}
-                          style={{ whiteSpace: "nowrap", flexShrink: 0, height: "30px", padding: "4px 10px", fontSize: "12px" }}
+                          aria-label={item.status === 'ativo' ? `Desativar ${item.display_number || item.normalized_number}` : `Ativar ${item.display_number || item.normalized_number}`}
+                          style={{ whiteSpace: "nowrap", flexShrink: 0 }}
                         >
+                          <span className="status-action__icon"><Icons.Power /></span>
                           {item.status === 'ativo' ? 'Desativar' : 'Ativar'}
                         </button>
                         <button 

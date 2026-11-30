@@ -86,13 +86,7 @@ clientRoutes.get('/', requirePermission('clients.view'), asyncHandler(async (req
             c.name,
             c.legal_name,
             c.cnpj,
-            CASE 
-              WHEN c.status = 'active' AND 
-                   COALESCE(a.active_automations, 0) = 0 AND
-                   COALESCE(b.published_bots, 0) = 0
-              THEN 'inactive'
-              ELSE c.status 
-            END AS status,
+            c.status,
             c.fee_amount,
             c.unit,
             c.quiz,
@@ -222,6 +216,15 @@ clientRoutes.patch('/:id', requirePermission('clients.update'), audit('client', 
   const previous = current.rows[0];
   res.locals.auditBefore = previous;
   const { name, legalName, cnpj, status, feeAmount, unit, quiz, lps, notes, healthScore } = req.body || {};
+
+  if (status !== undefined && status !== previous.status) {
+    if (role !== 'super-admin') {
+      throw new HttpError(403, 'Apenas super admins podem alterar o status de clientes.');
+    }
+    if (!['active', 'inactive'].includes(status)) {
+      throw new HttpError(400, 'O status do cliente deve ser active ou inactive.');
+    }
+  }
 
   await query(
     `UPDATE clients

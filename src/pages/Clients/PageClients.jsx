@@ -245,6 +245,7 @@ export default function PageClients({ session }) {
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [statusUpdatingId, setStatusUpdatingId] = useState(null);
   const [formData, setFormData] = useState({ name: "", company: "", squad: "", quiz: "", lps: "", status: "active" });
 
   const [showAccessModal, setShowAccessModal] = useState(false);
@@ -258,6 +259,7 @@ export default function PageClients({ session }) {
   const clientRequestSeq = useRef(0);
 
   const isAdmin = session?.user?.accessRoleSlug === "admin" || session?.user?.accessRoleSlug === "super-admin";
+  const isSuperAdmin = session?.user?.accessRoleSlug === "super-admin";
 
   useEffect(() => {
     api.getUserMetadata()
@@ -429,6 +431,23 @@ export default function PageClients({ session }) {
     }
   };
 
+  const handleToggleClientStatus = async (client, event) => {
+    event?.stopPropagation();
+    if (!isSuperAdmin || statusUpdatingId) return;
+
+    const nextStatus = client.status === "active" ? "inactive" : "active";
+    setStatusUpdatingId(client.id);
+    try {
+      await api.updateClient(client.id, { status: nextStatus });
+      setClients(current => current.map(item => item.id === client.id ? { ...item, status: nextStatus } : item));
+      setClientDetail(current => current?.id === client.id ? { ...current, status: nextStatus } : current);
+    } catch (error) {
+      alert(error.message || "Erro ao alterar o status do cliente.");
+    } finally {
+      setStatusUpdatingId(null);
+    }
+  };
+
   const saveAccessesList = async (newList) => {
     setSavingAccess(true);
     try {
@@ -569,7 +588,21 @@ export default function PageClients({ session }) {
             <h1 className="client-hero__title">{clientDetail.name}</h1>
             <div className="client-hero__meta">
               {clientDetail.company && <span>{clientDetail.company}</span>}
-              <Badge status={clientDetail.status} type="client" />
+              <span className="client-status-control">
+                <Badge status={clientDetail.status} type="client" />
+                {isSuperAdmin && (
+                  <button
+                    type="button"
+                    className={`status-action ${clientDetail.status === "active" ? "status-action--deactivate" : "status-action--activate"}`}
+                    onClick={event => handleToggleClientStatus(clientDetail, event)}
+                    disabled={statusUpdatingId === clientDetail.id}
+                    title={clientDetail.status === "active" ? "Desativar cliente" : "Ativar cliente"}
+                  >
+                    <span className="status-action__icon"><Icons.Power /></span>
+                    {statusUpdatingId === clientDetail.id ? "Atualizando..." : clientDetail.status === "active" ? "Desativar" : "Ativar"}
+                  </button>
+                )}
+              </span>
               {(clientDetail.squad || clientDetail.unit) && (
                 <span className="badge badge--default" style={{ fontWeight: 600, fontSize: "12px", border: "1px solid var(--border)" }}>
                   Squad: {clientDetail.squad || clientDetail.unit}
@@ -1442,7 +1475,24 @@ export default function PageClients({ session }) {
                     <div className="table-title">{client.name}</div>
                     <div className="table-subtitle">{client.company || client.legal_name || ""}</div>
                   </td>
-                  <td><Badge status={client.status} type="client" /></td>
+                  <td>
+                    <span className="client-status-control">
+                      <Badge status={client.status} type="client" />
+                      {isSuperAdmin && (
+                        <button
+                          type="button"
+                          className={`status-action ${client.status === "active" ? "status-action--deactivate" : "status-action--activate"}`}
+                          onClick={event => handleToggleClientStatus(client, event)}
+                          disabled={statusUpdatingId === client.id}
+                          title={client.status === "active" ? `Desativar ${client.name}` : `Ativar ${client.name}`}
+                          aria-label={client.status === "active" ? `Desativar ${client.name}` : `Ativar ${client.name}`}
+                        >
+                          <span className="status-action__icon"><Icons.Power /></span>
+                          {statusUpdatingId === client.id ? "..." : client.status === "active" ? "Desativar" : "Ativar"}
+                        </button>
+                      )}
+                    </span>
+                  </td>
                   <td>
                     {client.squad || client.unit ? (
                       <span className="badge badge--default" style={{ fontWeight: 600, fontSize: "12px", border: "1px solid var(--border)" }}>

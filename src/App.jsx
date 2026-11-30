@@ -36,13 +36,13 @@ const NAV = [
   { id: "alerts", path: "/alertas", label: "Alertas", section: "Operação", icon: <Icons.Bell />, isAdminOnly: true },
   { id: "users", path: "/usuarios", label: "Usuários", section: "Administração", icon: <Icons.Users />, isAdminOnly: true },
   { id: "control", path: "/controle", label: "Área de Controle", section: "Administração", icon: <Icons.Lock />, isAdminOnly: true },
+  { id: "settings", path: "/configuracoes", label: "Configurações", section: "Administração", icon: <Icons.Settings />, isAdminOnly: true },
   { id: "about", path: "/sobre-nos", label: "Sobre Nós", section: "Suporte", icon: <Icons.Sparkles /> },
   { id: "help", path: "/ajuda", label: "Ajuda & Suporte", section: "Suporte", icon: <Icons.HelpCircle /> },
 ];
 
 const NAV_SECTIONS = ["Visão geral", "Workspace", "Operação", "Administração", "Suporte"];
 const SECONDARY_PAGES = {
-  settings: { label: "Configurações", section: "Administração" },
   profile: { label: "Minha conta", section: "Preferências" },
 };
 
@@ -53,7 +53,6 @@ export default function App() {
   const getCurrentPageId = () => {
     const current = NAV.find(item => item.path === location.pathname);
     if (current) return current.id;
-    if (location.pathname === "/configuracoes") return "settings";
     if (location.pathname === "/perfil") return "profile";
     return "home";
   };
@@ -241,16 +240,6 @@ export default function App() {
             })}
           </nav>
           <div className="sidebar__footer">
-            {isSuperAdmin && (
-              <Link to="/configuracoes" className={`nav-item ${page === 'settings' ? 'nav-item--active' : ''}`} onClick={() => window.dispatchEvent(new CustomEvent("app:reset-page", { detail: "settings" }))}>
-                <span className="nav-item__icon"><Icons.Settings /></span>
-                <span className="nav-item__label">Administrativa</span>
-                <div className="nav-item__side">
-                  <span className="nav-item__lock-icon" title="Acesso restrito para Administrador"><Icons.Lock /></span>
-                </div>
-              </Link>
-            )}
-
             <Link to="/perfil" className={`nav-item ${page === 'profile' ? 'nav-item--active' : ''}`} onClick={() => window.dispatchEvent(new CustomEvent("app:reset-page", { detail: "profile" }))}>
               <span className="nav-item__icon"><Icons.Users /></span>
               <span className="nav-item__label">Sua Conta</span>

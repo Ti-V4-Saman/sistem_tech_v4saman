@@ -467,6 +467,7 @@ textarea.editor-sidebar__input, textarea.form-input { padding-top: 11px; line-he
 .support-shortcuts strong { font-size: 13px; }
 .support-shortcuts small { overflow: hidden; color: var(--text-muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .support-layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(310px, .75fr); align-items: start; gap: 18px; }
+.support-layout--guides-only { grid-template-columns: minmax(0, 1fr); }
 .support-guides, .support-contact { border: 1px solid var(--border); border-radius: 20px; background: var(--bg-card); box-shadow: var(--sh-xs); }
 .support-guides { overflow: hidden; }
 .support-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 22px; border-bottom: 1px solid var(--border); }
@@ -508,6 +509,18 @@ textarea.editor-sidebar__input, textarea.form-input { padding-top: 11px; line-he
 .support-no-permission p { margin: 0; font-size: 12px; }
 .support-contact__tip { display: flex; align-items: flex-start; gap: 9px; padding: 13px 20px; border-top: 1px solid var(--border); background: var(--bg-secondary); color: var(--text-muted); font-size: 10px; line-height: 1.5; }
 .support-contact__tip svg { flex: 0 0 auto; width: 15px; color: var(--warning); }
+
+/* Compact status controls */
+.status-action { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 5px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card); color: var(--text-secondary); font: inherit; font-size: 11px; font-weight: 750; cursor: pointer; transition: border-color .18s, background .18s, color .18s, transform .18s; }
+.status-action:hover:not(:disabled) { transform: translateY(-1px); box-shadow: var(--sh-xs); }
+.status-action:disabled { cursor: wait; opacity: .6; }
+.status-action__icon { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; }
+.status-action__icon svg { width: 13px; height: 13px; }
+.status-action--activate { border-color: color-mix(in srgb, var(--success) 24%, var(--border)); color: var(--success-text); }
+.status-action--activate .status-action__icon { background: var(--success-bg); color: var(--success); }
+.status-action--deactivate { border-color: color-mix(in srgb, var(--danger) 20%, var(--border)); color: var(--danger-text); }
+.status-action--deactivate .status-action__icon { background: var(--danger-bg); color: var(--danger); }
+.client-status-control { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
 @media (max-width: 1100px) {
   .support-shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); }

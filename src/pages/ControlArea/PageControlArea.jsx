@@ -1,10 +1,38 @@
-import { useState, useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { api } from "../../services/api";
 import { Icons } from "../../icons/Icons";
 
 const TAB_TOOLS = "tools";
 const TAB_FINANCIAL = "financial";
 const TAB_ACCESS = "access";
+
+const CONTROL_COLUMNS = {
+  [TAB_TOOLS]: [
+    { key: "tool_name", label: "Ferramenta", value: item => `${item.tool_name || ""} ${item.tool_link || ""}` },
+    { key: "login", label: "Login" },
+    { key: "password", label: "Senha" },
+    { key: "auth_details", label: "Autenticação" },
+    { key: "notes", label: "Obs" },
+  ],
+  [TAB_FINANCIAL]: [
+    { key: "service_name", label: "Serviço" },
+    { key: "monthly_cost", label: "Custo mensal", value: item => item.monthly_cost ? `R$ ${Number(item.monthly_cost).toFixed(2)}` : "" },
+    { key: "plan_details", label: "Plano" },
+    { key: "renewal", label: "Vencimento / renovação", value: item => `${item.due_date || ""} ${item.renewal_date || ""}` },
+    { key: "user_access", label: "Acesso/User" },
+  ],
+  [TAB_ACCESS]: [
+    { key: "platform", label: "Plataforma" },
+    { key: "link", label: "Link" },
+    { key: "username", label: "Usuário" },
+    { key: "password", label: "Senha" },
+    { key: "notes", label: "Obs" },
+  ],
+};
+
+function normalizeFilterValue(value) {
+  return String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
 
 export default function PageControlArea() {
   const [activeTab, setActiveTab] = useState(TAB_TOOLS);
@@ -13,6 +41,22 @@ export default function PageControlArea() {
   const [editingItem, setEditingItem] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [filters, setFilters] = useState({ [TAB_TOOLS]: {}, [TAB_FINANCIAL]: {}, [TAB_ACCESS]: {} });
+
+  const columns = CONTROL_COLUMNS[activeTab];
+  const activeFilters = filters[activeTab];
+  const filteredItems = useMemo(() => data[activeTab].filter(item => columns.every(column => {
+    const term = normalizeFilterValue(activeFilters[column.key]).trim();
+    if (!term) return true;
+    const rawValue = column.value ? column.value(item) : item[column.key];
+    return normalizeFilterValue(rawValue).includes(term);
+  })), [activeFilters, activeTab, columns, data]);
+
+  const setColumnFilter = (key, value) => {
+    setFilters(current => ({ ...current, [activeTab]: { ...current[activeTab], [key]: value } }));
+  };
+
+  const hasActiveFilters = Object.values(activeFilters).some(value => String(value || "").trim());
 
   useEffect(() => {
     async function fetchData() {
@@ -96,10 +140,13 @@ export default function PageControlArea() {
         </button>
       </header>
 
-      <div style={{ display: "flex", gap: "2px", background: "var(--bg-secondary)", padding: "4px", borderRadius: "12px", width: "max-content", marginBottom: "24px" }}>
-        <TabButton active={activeTab === TAB_TOOLS} onClick={() => setActiveTab(TAB_TOOLS)}>Ferramentas TI</TabButton>
-        <TabButton active={activeTab === TAB_FINANCIAL} onClick={() => setActiveTab(TAB_FINANCIAL)}>Controle Financeiro</TabButton>
-        <TabButton active={activeTab === TAB_ACCESS} onClick={() => setActiveTab(TAB_ACCESS)}>Base de Acessos</TabButton>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", marginBottom: "24px", flexWrap: "wrap" }}>
+        <div style={{ display: "flex", gap: "2px", background: "var(--bg-secondary)", padding: "4px", borderRadius: "12px", width: "max-content" }}>
+          <TabButton active={activeTab === TAB_TOOLS} onClick={() => setActiveTab(TAB_TOOLS)}>Ferramentas TI</TabButton>
+          <TabButton active={activeTab === TAB_FINANCIAL} onClick={() => setActiveTab(TAB_FINANCIAL)}>Controle Financeiro</TabButton>
+          <TabButton active={activeTab === TAB_ACCESS} onClick={() => setActiveTab(TAB_ACCESS)}>Base de Acessos</TabButton>
+        </div>
+        {hasActiveFilters && <button type="button" className="btn btn--ghost btn--sm" onClick={() => setFilters(current => ({ ...current, [activeTab]: {} }))}>Limpar filtros</button>}
       </div>
 
       <div style={{ background: "var(--bg-card)", border: "1px solid var(--border)", borderRadius: "12px", overflow: "hidden" }}>
@@ -110,40 +157,12 @@ export default function PageControlArea() {
             <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
               <thead style={{ background: "var(--bg-secondary)", fontSize: "12px", textTransform: "uppercase", letterSpacing: "0.5px", color: "var(--text-muted)" }}>
                 <tr>
-                  {activeTab === TAB_TOOLS && (
-                    <>
-                      <th style={thStyle}>Ferramenta</th>
-                      <th style={thStyle}>Login</th>
-                      <th style={thStyle}>Senha</th>
-                      <th style={thStyle}>Autenticação</th>
-                      <th style={thStyle}>Obs</th>
-                      <th style={{ ...thStyle, textAlign: "right" }}>Ações</th>
-                    </>
-                  )}
-                  {activeTab === TAB_FINANCIAL && (
-                    <>
-                      <th style={thStyle}>Serviço</th>
-                      <th style={thStyle}>Custo Mensal</th>
-                      <th style={thStyle}>Plano</th>
-                      <th style={thStyle}>Vencimento / Renovação</th>
-                      <th style={thStyle}>Acesso/User</th>
-                      <th style={{ ...thStyle, textAlign: "right" }}>Ações</th>
-                    </>
-                  )}
-                  {activeTab === TAB_ACCESS && (
-                    <>
-                      <th style={thStyle}>Plataforma</th>
-                      <th style={thStyle}>Link</th>
-                      <th style={thStyle}>Usuário</th>
-                      <th style={thStyle}>Senha</th>
-                      <th style={thStyle}>Obs</th>
-                      <th style={{ ...thStyle, textAlign: "right" }}>Ações</th>
-                    </>
-                  )}
+                  {columns.map(column => <ColumnFilterHeader key={column.key} column={column} value={activeFilters[column.key] || ""} onChange={setColumnFilter} />)}
+                  <th style={{ ...thStyle, textAlign: "right", verticalAlign: "top" }}>Ações</th>
                 </tr>
               </thead>
               <tbody>
-                {data[activeTab].map(item => (
+                {filteredItems.map(item => (
                   <tr key={item.id} style={{ borderBottom: "1px solid var(--border)", transition: "background 0.2s" }} onMouseOver={e => e.currentTarget.style.backgroundColor = "var(--bg-secondary)"} onMouseOut={e => e.currentTarget.style.backgroundColor = "transparent"}>
                     {activeTab === TAB_TOOLS && (
                       <>
@@ -192,8 +211,8 @@ export default function PageControlArea() {
                     )}
                   </tr>
                 ))}
-                {data[activeTab].length === 0 && (
-                  <tr><td colSpan={6} style={{ padding: "32px", textAlign: "center", color: "var(--text-muted)" }}>Nenhum registro encontrado.</td></tr>
+                {filteredItems.length === 0 && (
+                  <tr><td colSpan={6} style={{ padding: "32px", textAlign: "center", color: "var(--text-muted)" }}>{hasActiveFilters ? "Nenhum registro corresponde aos filtros." : "Nenhum registro encontrado."}</td></tr>
                 )}
               </tbody>
             </table>
@@ -205,6 +224,26 @@ export default function PageControlArea() {
         <Modal activeTab={activeTab} item={editingItem} onClose={() => setIsModalOpen(false)} onSave={handleSave} />
       )}
     </div>
+  );
+}
+
+function ColumnFilterHeader({ column, value, onChange }) {
+  return (
+    <th style={{ ...thStyle, verticalAlign: "top", minWidth: "145px" }}>
+      <label style={{ display: "grid", gap: "8px" }}>
+        <span>{column.label}</span>
+        <span style={{ position: "relative", display: "block" }}>
+          <span style={{ position: "absolute", left: "9px", top: "50%", transform: "translateY(-50%)", display: "grid", color: "var(--text-muted)", pointerEvents: "none" }}><Icons.Search /></span>
+          <input
+            value={value}
+            onChange={event => onChange(column.key, event.target.value)}
+            placeholder="Filtrar..."
+            aria-label={`Filtrar por ${column.label}`}
+            style={{ width: "100%", height: "32px", padding: "6px 8px 6px 29px", border: "1px solid var(--border)", borderRadius: "8px", outline: 0, background: "var(--bg-card)", color: "var(--text-primary)", font: "inherit", fontSize: "11px", fontWeight: 500, textTransform: "none", letterSpacing: 0 }}
+          />
+        </span>
+      </label>
+    </th>
   );
 }
 
