@@ -9,6 +9,22 @@ export const docRoutes = Router();
 docRoutes.use(authenticate);
 
 const DOCUMENT_VISIBILITIES = new Set(['public', 'internal', 'private']);
+const TICKET_ACCESS_SQL = `(LOWER(COALESCE(d.category, '')) LIKE '%ticket%'
+  OR EXISTS (
+    SELECT 1 FROM document_tags ticket_dt
+    JOIN tags ticket_tag ON ticket_tag.id = ticket_dt.tag_id
+    WHERE ticket_dt.document_id = d.id AND LOWER(ticket_tag.name) = 'ticket'
+  ))`;
+
+function getDocumentAudienceParams(user) {
+  const teamName = String(user.team_name || '').toLowerCase();
+  return [
+    String(user.job_role_name || '').toLowerCase(),
+    teamName,
+    teamName,
+    String(user.job_role_slug || '').toLowerCase(),
+  ];
+}
 
 function normalizeDocumentVisibility(value, fallback = 'internal') {
   if (value === undefined || value === null || value === '') return fallback;
@@ -50,11 +66,12 @@ const DOC_TEMPLATES = [
 function mapDoc(row, tagMap = new Map()) {
   const tags = tagMap.get(row.id) || [];
   const normalizedCategory = String(row.category || '').toLowerCase();
+  const hasTicketTag = tags.some(tag => String(tag || '').toLowerCase() === 'ticket');
   const type = normalizedCategory === 'pdf'
     ? 'pdf'
     : normalizedCategory === 'docx'
       ? 'docx'
-      : normalizedCategory === 'ticket'
+      : normalizedCategory.includes('ticket') || hasTicketTag
         ? 'ticket'
         : 'document';
   return {
@@ -310,7 +327,7 @@ docRoutes.get('/:id/versions', requirePermission('docs.view'), asyncHandler(asyn
   const params = [req.params.id, req.user.organization_id];
   if (!isAdmin(req.user)) {
     whereSql += ` AND (
-      LOWER(COALESCE(d.category, '')) = 'ticket'
+      ${TICKET_ACCESS_SQL}
       OR d.author_user_id = ?
       OR LOWER(COALESCE(d.visibility, 'internal')) = 'public'
       OR (
@@ -321,12 +338,18 @@ docRoutes.get('/:id/versions', requirePermission('docs.view'), asyncHandler(asyn
             SELECT 1 FROM document_tags dt
             JOIN tags t ON t.id = dt.tag_id
             WHERE dt.document_id = d.id
-              AND (LOWER(t.name) = 'todos' OR LOWER(t.name) = ? OR LOWER(t.name) = ?)
+              AND (
+                LOWER(t.name) = 'todos'
+                OR LOWER(t.name) = ?
+                OR LOWER(t.name) = ?
+                OR LOWER(t.name) = CONCAT('squad ', LOWER(?))
+                OR (LOWER(t.name) = 'gt' AND ? = 'gestor-trafego')
+              )
           )
         )
       )
     )`;
-    params.push(req.user.id, (req.user.job_role_name || '').toLowerCase(), (req.user.team_name || '').toLowerCase());
+    params.push(req.user.id, ...getDocumentAudienceParams(req.user));
   }
   const document = await getDocumentRows(whereSql, params);
   if (!document[0]) throw new HttpError(404, 'Documento não encontrado.');
@@ -354,7 +377,7 @@ docRoutes.get('/', requirePermission('docs.view'), asyncHandler(async (req, res)
 
   if (!isAdmin(req.user)) {
     whereSql += ` AND (
-      LOWER(COALESCE(d.category, '')) = 'ticket'
+      ${TICKET_ACCESS_SQL}
       OR d.author_user_id = ?
       OR LOWER(COALESCE(d.visibility, 'internal')) = 'public'
       OR (
@@ -372,12 +395,14 @@ docRoutes.get('/', requirePermission('docs.view'), asyncHandler(async (req, res)
                 LOWER(t.name) = 'todos'
                 OR LOWER(t.name) = ?
                 OR LOWER(t.name) = ?
+                OR LOWER(t.name) = CONCAT('squad ', LOWER(?))
+                OR (LOWER(t.name) = 'gt' AND ? = 'gestor-trafego')
               )
           )
         )
       )
     )`;
-    params.push(req.user.id, (req.user.job_role_name || '').toLowerCase(), (req.user.team_name || '').toLowerCase());
+    params.push(req.user.id, ...getDocumentAudienceParams(req.user));
   }
 
   const docs = await getDocumentRows(whereSql, params);
@@ -390,7 +415,7 @@ docRoutes.get('/:id', requirePermission('docs.view'), asyncHandler(async (req, r
 
   if (!isAdmin(req.user)) {
     whereSql += ` AND (
-      LOWER(COALESCE(d.category, '')) = 'ticket'
+      ${TICKET_ACCESS_SQL}
       OR d.author_user_id = ?
       OR LOWER(COALESCE(d.visibility, 'internal')) = 'public'
       OR (
@@ -408,12 +433,14 @@ docRoutes.get('/:id', requirePermission('docs.view'), asyncHandler(async (req, r
                 LOWER(t.name) = 'todos'
                 OR LOWER(t.name) = ?
                 OR LOWER(t.name) = ?
+                OR LOWER(t.name) = CONCAT('squad ', LOWER(?))
+                OR (LOWER(t.name) = 'gt' AND ? = 'gestor-trafego')
               )
           )
         )
       )
     )`;
-    params.push(req.user.id, (req.user.job_role_name || '').toLowerCase(), (req.user.team_name || '').toLowerCase());
+    params.push(req.user.id, ...getDocumentAudienceParams(req.user));
   }
 
   const docs = await getDocumentRows(whereSql, params);
@@ -431,8 +458,11 @@ docRoutes.post('/', requirePermission('docs.create'), audit('document', 'create'
 
   const id = createId();
   const finalCategory = category || (type === 'pdf' ? 'PDF' : type === 'docx' ? 'DOCX' : type === 'ticket' ? 'TICKET' : null);
-  const finalVisibility = type === 'ticket' ? 'public' : normalizeDocumentVisibility(visibility);
-  if (type !== 'ticket' && finalVisibility !== 'internal' && req.user.access_role_slug !== 'super-admin') {
+  const isTicketDocument = type === 'ticket'
+    || String(finalCategory || '').toLowerCase().includes('ticket')
+    || tags.some(tag => String(typeof tag === 'string' ? tag : tag?.name || '').toLowerCase() === 'ticket');
+  const finalVisibility = isTicketDocument ? 'public' : normalizeDocumentVisibility(visibility);
+  if (!isTicketDocument && finalVisibility !== 'internal' && req.user.access_role_slug !== 'super-admin') {
     throw new HttpError(403, 'Apenas super admins podem definir a visibilidade de documentos.');
   }
   await query(
@@ -467,7 +497,8 @@ docRoutes.patch('/:id', audit('document', 'update'), asyncHandler(async (req, re
     throw new HttpError(403, 'Apenas administradores podem alterar a publicação do documento.');
   }
   const nextCategory = category ?? previous.category;
-  const nextVisibility = String(nextCategory || '').toLowerCase() === 'ticket'
+  const nextHasTicketTag = Array.isArray(tags) && tags.some(tag => String(typeof tag === 'string' ? tag : tag?.name || '').toLowerCase() === 'ticket');
+  const nextVisibility = String(nextCategory || '').toLowerCase().includes('ticket') || nextHasTicketTag
     ? 'public'
     : normalizeDocumentVisibility(visibility, previous.visibility || 'internal');
   if (visibility !== undefined && nextVisibility !== normalizeDocumentVisibility(previous.visibility) && req.user.access_role_slug !== 'super-admin') {
