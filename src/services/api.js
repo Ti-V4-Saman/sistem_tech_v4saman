@@ -470,7 +470,7 @@ export const api = {
     const params = new URLSearchParams({ limit: String(limit), category });
     if (search.trim()) params.set("search", search.trim());
     const res = await request(`/audit-logs?${params.toString()}`);
-    return res.data || [];
+    return Array.isArray(res) ? res : (res?.data || []);
   },
 
   recordPageView: async (path) => {
