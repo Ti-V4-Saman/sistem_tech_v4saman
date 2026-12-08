@@ -113,20 +113,49 @@ export class AuthService {
   }
 
   /**
-   * Login único: a identidade já foi validada pelo TechOps (gateway admin-only).
+   * Login único: a identidade já foi validada pelo TechOps (gateway super-admin).
    * Localiza a conta do Cofre pelo e-mail (preservando dados existentes) ou provisiona
-   * uma nova, sem senha utilizável. O cofre de cada usuário continua isolado por dono.
+   * uma nova, sem senha utilizável.
+   * Quando `sharedOwnerEmail` está configurado, todos os super-admins compartilham o
+   * mesmo cofre corporativo (`userId` do owner), mas `email` e `name` preservam quem
+   * realmente executou a ação na trilha de auditoria.
    */
-  async resolveGatewayActor(email: string, name: string): Promise<AuthActor | null> {
+  async resolveGatewayActor(
+    email: string,
+    name: string,
+    sharedOwnerEmail?: string,
+  ): Promise<AuthActor | null> {
     const normalizedEmail = email.trim().toLowerCase();
-    let user = this.userRepo.findByEmail(normalizedEmail);
+    const user = await this.findOrProvisionGatewayUser(normalizedEmail, name);
+    if (!user.isActive) {
+      return null;
+    }
 
+    let workspaceUserId = user.id;
+    const normalizedSharedOwner = sharedOwnerEmail?.trim().toLowerCase();
+    if (normalizedSharedOwner && normalizedSharedOwner !== normalizedEmail) {
+      const owner = await this.findOrProvisionGatewayUser(normalizedSharedOwner, normalizedSharedOwner);
+      workspaceUserId = owner.id;
+    }
+
+    return {
+      userId: workspaceUserId,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      sessionId: 'gateway',
+      csrfToken: '',
+    };
+  }
+
+  private async findOrProvisionGatewayUser(email: string, name: string): Promise<CofreUserRecord> {
+    let user = this.userRepo.findByEmail(email);
     if (!user) {
       const now = new Date().toISOString();
       user = {
         id: crypto.randomUUID(),
-        email: normalizedEmail,
-        name: name.trim().slice(0, 100) || normalizedEmail,
+        email,
+        name: name.trim().slice(0, 100) || email,
         role: 'admin',
         passwordHash: await hashPassword(generateOpaqueToken(48)),
         isActive: true,
@@ -135,19 +164,7 @@ export class AuthService {
       };
       this.userRepo.createUser(user);
     }
-
-    if (!user.isActive) {
-      return null;
-    }
-
-    return {
-      userId: user.id,
-      email: user.email,
-      name: user.name,
-      role: user.role,
-      sessionId: 'gateway',
-      csrfToken: '',
-    };
+    return user;
   }
 
   logout(sessionId: string): void {

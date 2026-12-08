@@ -34,7 +34,11 @@ export function clearSessionCookie(res: Response, config: AppConfig): void {
  * provem o segredo compartilhado. Sem cookie de sessão próprio, não há CSRF a mitigar
  * (o gateway autentica por Authorization header, que o navegador não envia sozinho).
  */
-function createGatewayAuthMiddleware(authService: AuthService, sharedSecret: string) {
+function createGatewayAuthMiddleware(
+  authService: AuthService,
+  sharedSecret: string,
+  sharedOwnerEmail?: string,
+) {
   const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
   return async function requireGatewayAuth(req: Request, _res: Response, next: NextFunction): Promise<void> {
@@ -56,7 +60,7 @@ function createGatewayAuthMiddleware(authService: AuthService, sharedSecret: str
         name = '';
       }
 
-      const actor = await authService.resolveGatewayActor(email, name);
+      const actor = await authService.resolveGatewayActor(email, name, sharedOwnerEmail);
       if (!actor) {
         throw new AppError(403, 'FORBIDDEN', 'Usuário desativado no Cofre.');
       }
@@ -71,7 +75,11 @@ function createGatewayAuthMiddleware(authService: AuthService, sharedSecret: str
 
 export function createAuthMiddleware(authService: AuthService, config: AppConfig) {
   if (config.GATEWAY_SHARED_SECRET) {
-    return createGatewayAuthMiddleware(authService, config.GATEWAY_SHARED_SECRET);
+    return createGatewayAuthMiddleware(
+      authService,
+      config.GATEWAY_SHARED_SECRET,
+      config.SHARED_VAULT_OWNER_EMAIL,
+    );
   }
 
   const cookieName = getSessionCookieName(config);

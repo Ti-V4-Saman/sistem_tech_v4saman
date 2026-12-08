@@ -69,4 +69,54 @@ describe('Modo m\u00f3dulo (login \u00fanico via gateway TechOps)', () => {
       db.close();
     }
   });
+
+  it('compartilha o cofre entre super-admins quando SHARED_VAULT_OWNER_EMAIL está definido e audita o operador real', async () => {
+    const { app, db } = createApp({
+      config: buildTestConfig({
+        GATEWAY_SHARED_SECRET: SECRET,
+        SHARED_VAULT_OWNER_EMAIL: 'giovani.maia@v4company.com',
+      }),
+      adapterFactory: createInMemoryAdapterFactory(),
+    });
+
+    try {
+      const headersFor = (email: string, name: string) => ({
+        'x-gateway-secret': SECRET,
+        'x-gateway-user-email': email,
+        'x-gateway-user-name': encodeURIComponent(name),
+      });
+
+      // Giovani cria um app no cofre
+      await request(app)
+        .post('/api/v1/vault/apps')
+        .set(headersFor('giovani.maia@v4company.com', 'Giovani Maia'))
+        .send({ name: 'Painel AWS', category: 'infra', url: 'https://aws.amazon.com', description: '' })
+        .expect(201);
+
+      // TI BH enxerga o mesmo app criado por Giovani
+      const listRes = await request(app)
+        .get('/api/v1/vault/apps')
+        .set(headersFor('ti.bh@v4company.com', 'TI BH'))
+        .expect(200);
+      expect(listRes.body.data).toHaveLength(1);
+      expect(listRes.body.data[0].name).toBe('Painel AWS');
+
+      // TI BH cria outro app e auditoria registra o e-mail real (ti.bh@v4company.com)
+      await request(app)
+        .post('/api/v1/vault/apps')
+        .set(headersFor('ti.bh@v4company.com', 'TI BH'))
+        .send({ name: 'Stripe Prod', category: 'finance', url: 'https://stripe.com', description: '' })
+        .expect(201);
+
+      const auditRes = await request(app)
+        .get('/api/v1/db/audit-logs?limit=10')
+        .set(headersFor('giovani.maia@v4company.com', 'Giovani Maia'))
+        .expect(200);
+      const actors = auditRes.body.data.map((entry: { actorEmail: string }) => entry.actorEmail);
+      expect(actors).toContain('giovani.maia@v4company.com');
+      expect(actors).toContain('ti.bh@v4company.com');
+    } finally {
+      db.close();
+    }
+  });
 });

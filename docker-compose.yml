@@ -104,6 +104,7 @@ services:
       APP_PORT: 3100
       APP_ORIGIN: ${COFRE_APP_ORIGIN:-https://techops.v4saman.com}
       GATEWAY_SHARED_SECRET: ${COFRE_GATEWAY_SECRET}
+      SHARED_VAULT_OWNER_EMAIL: ${COFRE_DB_ADMIN_EMAIL:-giovani.maia@v4company.com}
       COFRE_DB_PATH: /app/data/cofre.db
       SESSION_SECRET: ${COFRE_SESSION_SECRET}
       VAULT_ENCRYPTION_KEY: ${COFRE_VAULT_ENCRYPTION_KEY}

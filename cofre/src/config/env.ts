@@ -12,6 +12,9 @@ const envSchema = z.object({
     .string()
     .min(32, 'GATEWAY_SHARED_SECRET deve ter pelo menos 32 caracteres')
     .optional(),
+  // Quando definido em modo gateway, todos os super-admins compartilham o cofre desse owner,
+  // mantendo o e-mail real de cada operador registrado na auditoria.
+  SHARED_VAULT_OWNER_EMAIL: z.string().trim().email().optional(),
   APP_ORIGIN: z.string().min(1).default('http://localhost:5173'),
   COFRE_DB_PATH: z.string().min(1).default('./data/cofre.db'),
   SESSION_SECRET: z
