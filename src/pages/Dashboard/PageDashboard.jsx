@@ -23,6 +23,19 @@ import { SectionHeader } from "../../components/ui/SectionHeader";
 import { StatusPill } from "../../components/ui/StatusPill";
 import { Icons } from "../../icons/Icons";
 
+// Paleta oficial V4 Company / MKT Lab para séries de gráficos (zero roxo clichê)
+const CHART_COLORS = {
+  automations: "#e92e30", // V4 Red (marca)
+  clients: "#3b82f6",     // Workforce Blue
+  bots: "#f59e0b",        // HOps Amber
+  whatsapp: "#10b981",    // Finance Emerald
+  tickets: "#2563eb",     // Info Blue
+};
+
+function fmtInt(value) {
+  return num(value).toLocaleString("pt-BR");
+}
+
 function normalizeHealthDistribution(clients = [], alerts = []) {
   const distribution = {
     ok: 0,
@@ -50,11 +63,11 @@ function normalizeHealthDistribution(clients = [], alerts = []) {
   });
 
   return [
-    { name: "Saudável (Sem Erros)", value: distribution.ok, color: "var(--success)" },
-    { name: "Falha Baixa (Azul)", value: distribution.falha_baixa, color: "#3b82f6" },
-    { name: "Falha Média (Verde)", value: distribution.falha_media, color: "#22c55e" },
-    { name: "Falha Alta (Amarelo)", value: distribution.falha_alta, color: "#eab308" },
-    { name: "Falha Urgente (Vermelho)", value: distribution.falha_urgente, color: "#e92e30" }
+    { name: "Saudável (Sem Erros)", value: distribution.ok, color: "#10b981" },
+    { name: "Falha Baixa", value: distribution.falha_baixa, color: "#3b82f6" },
+    { name: "Falha Média", value: distribution.falha_media, color: "#22c55e" },
+    { name: "Falha Alta", value: distribution.falha_alta, color: "#f59e0b" },
+    { name: "Falha Urgente", value: distribution.falha_urgente, color: "#e92e30" }
   ].filter(item => item.value > 0);
 }
 
@@ -79,7 +92,7 @@ const URGENCY_BADGES = {
   low: <span className="badge" style={{ backgroundColor: "#3b82f6", color: "white", fontWeight: 600 }}>Baixa</span>,
 };
 
-function buildMetricCards(metrics = {}, alerts = [], setPage, onToggleRisk, isAdmin = true) {
+function buildMetricCards(metrics = {}, _alerts = [], setPage, onToggleRisk, isAdmin = true) {
   const candidates = [
     {
       label: "MRR monitorado",
@@ -91,15 +104,15 @@ function buildMetricCards(metrics = {}, alerts = [], setPage, onToggleRisk, isAd
     },
     {
       label: "Clientes ativos",
-      value: num(metrics.activeClients),
+      value: fmtInt(metrics.activeClients),
       raw: metrics.activeClients,
-      helper: metrics.onboardingClients ? `${metrics.onboardingClients} em implantação` : "Base operacional ativa",
+      helper: metrics.onboardingClients ? `${fmtInt(metrics.onboardingClients)} em implantação` : "Base operacional ativa",
       icon: <Icons.Users />,
-      tone: "neutral",
+      tone: "info",
     },
     {
       label: "Automações ativas",
-      value: num(metrics.activeAutomations),
+      value: fmtInt(metrics.activeAutomations),
       raw: metrics.activeAutomations,
       helper: "Workflows n8n operacionais",
       icon: <Icons.Zap />,
@@ -107,25 +120,25 @@ function buildMetricCards(metrics = {}, alerts = [], setPage, onToggleRisk, isAd
     },
     {
       label: "Bots publicados",
-      value: num(metrics.activeBots),
+      value: fmtInt(metrics.activeBots),
       raw: metrics.activeBots,
       helper: "Typebots disponíveis para uso",
       icon: <Icons.Bot />,
-      tone: "brand",
+      tone: "amber",
     },
     {
       label: "WhatsApp ativo",
-      value: num(metrics.activeInstances),
+      value: fmtInt(metrics.activeInstances),
       raw: metrics.activeInstances,
       helper: "Instâncias conectadas",
       icon: <Icons.Phone />,
-      tone: "brand",
+      tone: "success",
     },
     {
       label: "Clientes em risco",
-      value: num(metrics.clientsAtRisk),
+      value: fmtInt(metrics.clientsAtRisk),
       raw: metrics.clientsAtRisk,
-      helper: "Clientes com falhas ativas nos últimos 5 dias",
+      helper: "Com falhas ativas nos últimos 5 dias",
       icon: <Icons.AlertTriangle />,
       tone: "warning",
       onClick: onToggleRisk,
@@ -135,7 +148,7 @@ function buildMetricCards(metrics = {}, alerts = [], setPage, onToggleRisk, isAd
       label: "Execuções OK",
       value: `${num(metrics.successRate)}%`,
       raw: metrics.totalRuns || metrics.successfulRuns,
-      helper: `${num(metrics.successfulRuns)} de ${num(metrics.totalRuns)} execuções`,
+      helper: `${fmtInt(metrics.successfulRuns)} de ${fmtInt(metrics.totalRuns)} execuções`,
       icon: <Icons.CheckCircle />,
       tone: "success",
       adminOnly: true,
@@ -144,7 +157,7 @@ function buildMetricCards(metrics = {}, alerts = [], setPage, onToggleRisk, isAd
       label: "Execuções com falha",
       value: `${num(metrics.failureRate)}%`,
       raw: metrics.failedRuns,
-      helper: `${num(metrics.failedRuns)} falhas registradas`,
+      helper: `${fmtInt(metrics.failedRuns)} falhas registradas`,
       icon: <Icons.XCircle />,
       tone: "danger",
       onClick: setPage ? () => setPage("alerts") : undefined,
@@ -152,7 +165,7 @@ function buildMetricCards(metrics = {}, alerts = [], setPage, onToggleRisk, isAd
     },
     {
       label: "Tickets abertos",
-      value: num(metrics.open_tickets),
+      value: fmtInt(metrics.open_tickets),
       raw: metrics.open_tickets,
       helper: "Demandas pendentes de suporte",
       icon: <Icons.Doc />,
@@ -160,7 +173,7 @@ function buildMetricCards(metrics = {}, alerts = [], setPage, onToggleRisk, isAd
     },
     {
       label: "Incidentes abertos",
-      value: num(metrics.open_incidents),
+      value: fmtInt(metrics.open_incidents),
       raw: metrics.open_incidents,
       helper: "Problemas ativos reportados",
       icon: <Icons.Bell />,
@@ -168,7 +181,7 @@ function buildMetricCards(metrics = {}, alerts = [], setPage, onToggleRisk, isAd
     },
     {
       label: "Credenciais expiradas",
-      value: num(metrics.expired_credentials),
+      value: fmtInt(metrics.expired_credentials),
       raw: metrics.expired_credentials,
       helper: "Podem quebrar integrações",
       icon: <Icons.Lock />,
@@ -223,7 +236,7 @@ const SEVERITY_LABELS = {
 function DashboardError({ message, onRetry }) {
   return (
     <EmptyState
-      icon="⚠️"
+      icon={<Icons.AlertTriangle />}
       title="Não foi possível carregar o dashboard"
       description={message || "Verifique se o backend está ativo e se o usuário possui permissão para visualizar o painel."}
       action={<button className="btn btn--primary" onClick={onRetry}>Tentar novamente</button>}
@@ -255,7 +268,7 @@ function RiskPanel({ alerts, onNavigateToClient, onNavigateToAlerts, onClose }) 
       }}>
         <div>
           <div style={{ fontWeight: 700, fontSize: "15px", color: "var(--text-primary)", display: "flex", alignItems: "center", gap: "8px" }}>
-            <span style={{ fontSize: "18px" }}>⚠️</span>
+            <span style={{ color: "var(--warning)", display: "inline-flex" }}><Icons.AlertTriangle /></span>
             Clientes em Risco
             <span style={{
               background: "var(--danger)",
@@ -299,7 +312,7 @@ function RiskPanel({ alerts, onNavigateToClient, onNavigateToAlerts, onClose }) 
       <div style={{ overflowX: "auto" }}>
         {alerts.length === 0 ? (
           <div style={{ padding: "40px", textAlign: "center", color: "var(--text-muted)", fontSize: "14px" }}>
-            ✨ Nenhum cliente em risco encontrado nos últimos 5 dias.
+            Nenhum cliente em risco encontrado nos últimos 5 dias.
           </div>
         ) : (
           <table className="table table--compact" style={{ margin: 0 }}>
@@ -526,32 +539,40 @@ export default function PageDashboard({ setPage, isAdmin = false }) {
               eyebrow="Tendência"
               title="Crescimento do ecossistema"
               description="Evolução agregada de clientes, automações e canais conectados."
+              right={
+                <div className="v4-chart-legend" aria-label="Legenda do gráfico">
+                  <span><i style={{ background: CHART_COLORS.automations }} />Automações</span>
+                  <span><i style={{ background: CHART_COLORS.clients }} />Clientes</span>
+                  <span><i style={{ background: CHART_COLORS.bots }} />Bots</span>
+                  <span><i style={{ background: CHART_COLORS.whatsapp }} />WhatsApp</span>
+                </div>
+              }
             />
             <div className="chart-frame">
               <ResponsiveContainer width="100%" height={300}>
-                <AreaChart data={growthData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+                <AreaChart data={growthData} margin={{ top: 10, right: 12, left: -16, bottom: 0 }}>
                   <defs>
-                    <linearGradient id="dashboardClients" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="var(--color-primary)" stopOpacity={0.28} />
-                      <stop offset="95%" stopColor="var(--color-primary)" stopOpacity={0} />
-                    </linearGradient>
                     <linearGradient id="dashboardAutomations" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#ff6c37" stopOpacity={0.24} />
-                      <stop offset="95%" stopColor="#ff6c37" stopOpacity={0} />
+                      <stop offset="5%" stopColor={CHART_COLORS.automations} stopOpacity={0.22} />
+                      <stop offset="95%" stopColor={CHART_COLORS.automations} stopOpacity={0} />
+                    </linearGradient>
+                    <linearGradient id="dashboardClients" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor={CHART_COLORS.clients} stopOpacity={0.20} />
+                      <stop offset="95%" stopColor={CHART_COLORS.clients} stopOpacity={0} />
                     </linearGradient>
                     <linearGradient id="dashboardBots" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#a855f7" stopOpacity={0.24} />
-                      <stop offset="95%" stopColor="#a855f7" stopOpacity={0} />
+                      <stop offset="5%" stopColor={CHART_COLORS.bots} stopOpacity={0.20} />
+                      <stop offset="95%" stopColor={CHART_COLORS.bots} stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
                   <XAxis dataKey="mes" tick={{ fill: "var(--text-muted)", fontSize: 11 }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fill: "var(--text-muted)", fontSize: 11 }} axisLine={false} tickLine={false} />
                   <Tooltip content={<CustomTooltip />} />
-                  <Area type="monotone" dataKey="clientes" name="Clientes" stroke="var(--color-primary)" fill="url(#dashboardClients)" strokeWidth={2.5} />
-                  <Area type="monotone" dataKey="automacoes" name="Automações" stroke="#ff6c37" fill="url(#dashboardAutomations)" strokeWidth={2.5} />
-                  <Area type="monotone" dataKey="bots" name="Bots" stroke="#a855f7" fill="url(#dashboardBots)" strokeWidth={2} />
-                  <Area type="monotone" dataKey="instancias" name="WhatsApp" stroke="var(--success)" fillOpacity={0.04} fill="var(--success)" strokeWidth={2} />
+                  <Area type="monotone" dataKey="automacoes" name="Automações" stroke={CHART_COLORS.automations} fill="url(#dashboardAutomations)" strokeWidth={2.25} />
+                  <Area type="monotone" dataKey="clientes" name="Clientes" stroke={CHART_COLORS.clients} fill="url(#dashboardClients)" strokeWidth={2.25} />
+                  <Area type="monotone" dataKey="bots" name="Bots" stroke={CHART_COLORS.bots} fill="url(#dashboardBots)" strokeWidth={2} />
+                  <Area type="monotone" dataKey="instancias" name="WhatsApp" stroke={CHART_COLORS.whatsapp} fillOpacity={0.05} fill={CHART_COLORS.whatsapp} strokeWidth={2} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -564,17 +585,24 @@ export default function PageDashboard({ setPage, isAdmin = false }) {
               eyebrow="Ranking"
               title="Clientes com mais integrações"
               description="Volume total de automações, bots e instâncias por cliente."
+              right={
+                <div className="v4-chart-legend" aria-label="Legenda do ranking">
+                  <span><i style={{ background: CHART_COLORS.automations }} />Automações</span>
+                  <span><i style={{ background: CHART_COLORS.bots }} />Bots</span>
+                  <span><i style={{ background: CHART_COLORS.whatsapp }} />WhatsApp</span>
+                </div>
+              }
             />
             <div className="chart-frame">
               <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={topClientsChart} layout="vertical" margin={{ top: 8, right: 8, left: 18, bottom: 0 }}>
+                <BarChart data={topClientsChart} layout="vertical" margin={{ top: 8, right: 12, left: 8, bottom: 0 }} barSize={18}>
                   <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" horizontal={false} />
                   <XAxis type="number" tick={{ fill: "var(--text-muted)", fontSize: 11 }} axisLine={false} tickLine={false} />
-                  <YAxis dataKey="name" type="category" width={120} tick={{ fill: "var(--text-muted)", fontSize: 11 }} axisLine={false} tickLine={false} />
+                  <YAxis dataKey="name" type="category" width={132} tick={{ fill: "var(--text-secondary)", fontSize: 11.5 }} axisLine={false} tickLine={false} />
                   <Tooltip content={<CustomTooltip />} />
-                  <Bar dataKey="automations" name="Automações" stackId="a" fill="var(--color-primary)" radius={[4, 4, 4, 4]} />
-                  <Bar dataKey="bots" name="Bots" stackId="a" fill="#a855f7" radius={[4, 4, 4, 4]} />
-                  <Bar dataKey="whatsapp" name="WhatsApp" stackId="a" fill="var(--success)" radius={[4, 4, 4, 4]} />
+                  <Bar dataKey="automations" name="Automações" stackId="a" fill={CHART_COLORS.automations} radius={[3, 0, 0, 3]} />
+                  <Bar dataKey="bots" name="Bots" stackId="a" fill={CHART_COLORS.bots} radius={[0, 3, 3, 0]} />
+                  <Bar dataKey="whatsapp" name="WhatsApp" stackId="a" fill={CHART_COLORS.whatsapp} radius={[0, 3, 3, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -615,10 +643,10 @@ export default function PageDashboard({ setPage, isAdmin = false }) {
                         style={{ cursor: "pointer" }}
                       >
                         <td><strong>{client.name}</strong></td>
-                        <td>{automations}</td>
-                        <td>{bots}</td>
-                        <td>{whatsapp}</td>
-                        <td><strong>{automations + bots + whatsapp}</strong></td>
+                        <td><span className="ops-count-pill ops-count-pill--red">{fmtInt(automations)}</span></td>
+                        <td><span className="ops-count-pill ops-count-pill--amber">{fmtInt(bots)}</span></td>
+                        <td><span className="ops-count-pill ops-count-pill--emerald">{fmtInt(whatsapp)}</span></td>
+                        <td><strong className="tabular-nums">{fmtInt(automations + bots + whatsapp)}</strong></td>
                       </tr>
                     );
                   })}
@@ -645,7 +673,7 @@ export default function PageDashboard({ setPage, isAdmin = false }) {
                     <XAxis dataKey="name" tick={{ fill: "var(--text-muted)", fontSize: 11 }} axisLine={false} tickLine={false} />
                     <YAxis allowDecimals={false} tick={{ fill: "var(--text-muted)", fontSize: 11 }} axisLine={false} tickLine={false} />
                     <Tooltip content={<CustomTooltip />} />
-                    <Bar dataKey="value" name="Tickets" fill="#a855f7" radius={[8, 8, 0, 0]} />
+                    <Bar dataKey="value" name="Tickets" fill={CHART_COLORS.tickets} radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

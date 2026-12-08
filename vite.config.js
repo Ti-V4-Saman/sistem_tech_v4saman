@@ -3,13 +3,15 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   plugins: [react()],
+  // O Cofre (subprojeto em ./cofre) tem testes e build próprios
+  test: { exclude: ['**/node_modules/**', '**/dist/**', 'cofre/**'] },
   server: {
     port: 5173,
     proxy: {
       // Encaminha chamadas /api para o backend durante o desenvolvimento
       // Isso elimina erros de CORS sem precisar de configuração extra
       '/api': {
-        target: 'http://localhost:3000',
+        target: process.env.VITE_PROXY_TARGET || 'http://localhost:3000',
         changeOrigin: true,
         secure: false,
       },

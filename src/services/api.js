@@ -466,6 +466,26 @@ export const api = {
     }));
   },
 
+  getAuditLogs: async ({ limit = 150, search = "", category = "all" } = {}) => {
+    const params = new URLSearchParams({ limit: String(limit), category });
+    if (search.trim()) params.set("search", search.trim());
+    const res = await request(`/audit-logs?${params.toString()}`);
+    return res.data || [];
+  },
+
+  recordPageView: async (path) => {
+    if (!path || path === "/cofre" || path.startsWith("/cofre/")) return false;
+    try {
+      await request("/audit-logs/page-view", {
+        method: "POST",
+        body: JSON.stringify({ path }),
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
   getNotifications: async () => {
     const res = await request("/notifications");
     return (res.data || []).map(mapNotification);

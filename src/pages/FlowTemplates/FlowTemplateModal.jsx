@@ -50,7 +50,7 @@ export function FlowTemplateModal({ template, onClose, onSuccess }) {
     setLoading(true);
     setError(null);
     
-    let parsedSchema = null;
+    let parsedSchema;
     try {
       parsedSchema = JSON.parse(schemaText);
       if (!parsedSchema || typeof parsedSchema !== "object" || !Array.isArray(parsedSchema.fields)) {

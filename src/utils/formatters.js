@@ -76,9 +76,8 @@ export function getInitials(nameOrEmail = "U") {
  */
 export function stripHtml(html) {
   if (!html) return "";
-  const tmp = document.createElement("div");
-  tmp.innerHTML = html;
-  return tmp.textContent || tmp.innerText || "";
+  const doc = new DOMParser().parseFromString(String(html), "text/html");
+  return doc.body.textContent || "";
 }
 
 /**

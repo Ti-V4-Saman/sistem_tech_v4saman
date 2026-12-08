@@ -3,9 +3,12 @@ import { api } from "../../services/api";
 import { Icons } from "../../icons/Icons";
 import { Badge, ToolTag } from "../../components/ui/Badge";
 import { LoadingSpinner } from "../../components/ui/LoadingSpinner";
+import { TableSkeleton } from "../../components/ui/Skeleton";
+import { feedback } from "../../components/ui/FeedbackProvider";
 import { ExecutionDash } from "../../components/ui/CustomTooltip";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { StatusPill } from "../../components/ui/StatusPill";
+import { SafeHtml } from "../../components/ui/SafeHtml";
 import { sanitizeRichHtml } from "../../utils/security";
 
 function countActive(items = []) {
@@ -361,7 +364,7 @@ export default function PageClients({ session }) {
     });
 
     return [...list].sort((a, b) => {
-      let result = 0;
+      let result;
       if (sortBy === "automations") result = Number(b.totalWorkflows || 0) - Number(a.totalWorkflows || 0);
       else if (sortBy === "bots") result = Number(b.totalTypebots || 0) - Number(a.totalTypebots || 0);
       else if (sortBy === "status") result = String(a.status || "").localeCompare(String(b.status || ""));
@@ -408,7 +411,7 @@ export default function PageClients({ session }) {
   }, [filtered, clients]);
 
   const handleCreate = async () => {
-    if (!formData.name.trim()) return alert("O nome do cliente é obrigatório");
+    if (!formData.name.trim()) return feedback.warning("O nome do cliente é obrigatório.");
     setSaving(true);
     try {
       const payload = {
@@ -424,8 +427,9 @@ export default function PageClients({ session }) {
       setClients((prev) => [newClient, ...prev]);
       setShowCreateModal(false);
       setFormData({ name: "", company: "", squad: "", quiz: "", lps: "", status: "active" });
+      feedback.success(`Cliente "${newClient.name}" criado com sucesso.`);
     } catch (e) {
-      alert(e.message || "Erro ao criar cliente.");
+      feedback.error(e.message || "Erro ao criar cliente.");
     } finally {
       setSaving(false);
     }
@@ -441,8 +445,9 @@ export default function PageClients({ session }) {
       await api.updateClient(client.id, { status: nextStatus });
       setClients(current => current.map(item => item.id === client.id ? { ...item, status: nextStatus } : item));
       setClientDetail(current => current?.id === client.id ? { ...current, status: nextStatus } : current);
+      feedback.success(`Status de "${client.name}" atualizado para ${nextStatus === "active" ? "ativo" : "inativo"}.`);
     } catch (error) {
-      alert(error.message || "Erro ao alterar o status do cliente.");
+      feedback.error(error.message || "Erro ao alterar o status do cliente.");
     } finally {
       setStatusUpdatingId(null);
     }
@@ -458,8 +463,9 @@ export default function PageClients({ session }) {
       setAccessesList(newList);
       setShowAccessForm(false);
       setEditingAccess(null);
+      feedback.success("Acessos atualizados com sucesso.");
     } catch (e) {
-      alert(e.message || "Erro ao salvar credenciais.");
+      feedback.error(e.message || "Erro ao salvar credenciais.");
     } finally {
       setSavingAccess(false);
     }
@@ -614,7 +620,7 @@ export default function PageClients({ session }) {
                 </span>
               )}
               {clientDetail.lps && clientDetail.lps !== "—" && (
-                <span className="badge" style={{ background: "rgba(168, 85, 247, 0.1)", color: "#a855f7", fontWeight: 600, border: "1px solid rgba(168, 85, 247, 0.2)" }}>
+                <span className="badge badge--warning" style={{ fontWeight: 600 }}>
                   LPs: {clientDetail.lps}
                 </span>
               )}
@@ -933,7 +939,7 @@ export default function PageClients({ session }) {
                                 setTimeout(() => setCopyFeedback({}), 2000);
                               }}
                             >
-                              {isCopied ? "✓ Acesso" : "📋 Copiar Acesso"}
+                              {isCopied ? <><Icons.CheckCircle /> Copiado</> : <><Icons.Copy /> Copiar Acesso</>}
                             </button>
                             {isAdmin && (
                               <>
@@ -949,19 +955,26 @@ export default function PageClients({ session }) {
                                     setShowAccessModal(true);
                                   }}
                                 >
-                                  ✏️ Editar
+                                  <Icons.Edit /> Editar
                                 </button>
                                 <button 
                                   className="btn btn--ghost btn--sm text-danger" 
                                   style={{ padding: "4px 8px", fontSize: "12px" }}
-                                  onClick={() => {
-                                    if (confirm(`Tem certeza que deseja excluir "${item.title}"?`)) {
+                                  aria-label={`Excluir acesso ${item.title}`}
+                                  onClick={async () => {
+                                    const ok = await feedback.confirm({
+                                      title: "Excluir acesso",
+                                      message: `Tem certeza que deseja excluir "${item.title}"?`,
+                                      confirmLabel: "Excluir",
+                                      tone: "danger",
+                                    });
+                                    if (ok) {
                                       const nextList = parseAccesses(clientDetail.notes).filter(x => x.id !== item.id);
                                       saveAccessesList(nextList);
                                     }
                                   }}
                                 >
-                                  🗑️
+                                  <Icons.Trash />
                                 </button>
                               </>
                             )}
@@ -969,7 +982,7 @@ export default function PageClients({ session }) {
                         </div>
                         <div style={{ padding: "16px", fontSize: "15px", fontFamily: "monospace", color: "var(--text-primary)", whiteSpace: hasHtml ? "normal" : "pre-wrap", overflowX: "auto" }}>
                           {hasHtml ? (
-                            <div dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(item.body) }} />
+                            <SafeHtml html={sanitizeRichHtml(item.body)} />
                           ) : (
                             item.body || <span style={{ color: "var(--text-muted)", fontStyle: "italic" }}>Sem conteúdo</span>
                           )}
@@ -1025,7 +1038,7 @@ export default function PageClients({ session }) {
                       <button 
                         className="btn btn--primary" 
                         onClick={() => {
-                          if (!accessTitle.trim()) return alert("O título é obrigatório");
+                          if (!accessTitle.trim()) return feedback.warning("O título é obrigatório.");
                           let nextList;
                           if (editingAccess) {
                             nextList = accessesList.map(x => x.id === editingAccess.id ? { ...x, title: accessTitle.trim(), body: accessBody } : x);
@@ -1337,7 +1350,7 @@ export default function PageClients({ session }) {
         )}
       </div>
 
-      {loading ? <LoadingSpinner /> : loadError ? (
+      {loading ? <TableSkeleton rows={7} columns={6} /> : loadError ? (
         <EmptyState icon="⚠️" title="Erro ao carregar clientes" description={loadError} action={<button className="btn btn--primary" onClick={refreshClients}>Tentar novamente</button>} />
       ) : clients.length === 0 ? (
         <EmptyState
@@ -1525,11 +1538,11 @@ export default function PageClients({ session }) {
                   </td>
                   <td>
                     {client.lps && client.lps !== "—" ? (
-                      <span className="badge" style={{ background: "rgba(168, 85, 247, 0.1)", color: "#a855f7", fontWeight: 600, border: "1px solid rgba(168, 85, 247, 0.2)" }}>
+                      <span className="badge badge--warning" style={{ fontWeight: 600 }}>
                         {client.lps}
                       </span>
                     ) : Number(client.lp_bots_count) > 0 ? (
-                      <span className="badge" style={{ background: "rgba(168, 85, 247, 0.1)", color: "#a855f7", fontWeight: 600, border: "1px solid rgba(168, 85, 247, 0.2)" }}>
+                      <span className="badge badge--warning" style={{ fontWeight: 600 }}>
                         {client.lp_bots_count}
                       </span>
                     ) : (

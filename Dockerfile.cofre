@@ -1,0 +1,23 @@
+# ============================================================
+# Dockerfile do Cofre (somente API Express, porta interna 3100)
+# Módulo do TechOps: não é exposto ao público; só o gateway admin-only (/api/cofre) o acessa.
+# A interface do Cofre agora vive dentro do frontend do TechOps (src/pages/Cofre).
+# ============================================================
+FROM node:24-alpine AS builder
+WORKDIR /app
+COPY cofre/package.json cofre/package-lock.json ./
+RUN npm ci
+COPY cofre/tsconfig.server.json ./
+COPY cofre/src ./src
+RUN npm run build:api
+
+FROM node:24-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+COPY cofre/package.json cofre/package-lock.json ./
+RUN npm ci --omit=dev
+COPY --from=builder /app/dist ./dist
+RUN mkdir -p /app/data && chown -R node:node /app
+USER node
+EXPOSE 3100
+CMD ["node", "dist/server/server.js"]

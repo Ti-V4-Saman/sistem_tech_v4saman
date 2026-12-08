@@ -22,6 +22,8 @@ import { alertRoutes } from '../modules/alerts/routes.js';
 import { gtAutomationRoutes } from '../modules/gt-automation/routes.js';
 import { controlAreaRoutes } from '../modules/control-area/routes.js';
 import { ekyteBiRoutes } from '../modules/ekyte-bi/routes.js';
+import { auditLogRoutes } from '../modules/audit-logs/routes.js';
+import { cofreGatewayRoutes } from '../modules/cofre-gateway/routes.js';
 
 export function createApp() {
   const app = express();
@@ -29,6 +31,10 @@ export function createApp() {
 
   app.use(securityHeaders);
   app.use(cors({ origin: env.corsOrigin, credentials: true }));
+
+  // Cofre (módulo admin-only, login único): proxy em stream, antes do express.json
+  app.use('/api/cofre', cofreGatewayRoutes);
+
   app.use(express.json({ limit: '1mb' }));
   app.use(rateLimit());
 
@@ -54,6 +60,7 @@ export function createApp() {
   app.use('/api/alerts', alertRoutes);
   app.use('/api/admin/gt-automation', gtAutomationRoutes);
   app.use('/api/control-area', controlAreaRoutes);
+  app.use('/api/audit-logs', auditLogRoutes);
   app.use(ekyteBiRoutes);
 
   app.use(notFound);

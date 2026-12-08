@@ -2,6 +2,8 @@ import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { api } from "../../services/api";
 import { Icons } from "../../icons/Icons";
 import { formatDocDate, stripHtml } from "../../utils/formatters";
+import { setSafeHtml, createSafeFragment } from "../../utils/safeHtml";
+import { feedback } from "../../components/ui/FeedbackProvider";
 
 const DOCUMENT_EMOJIS = ["📄", "📘", "📕", "📁", "🧭", "🛠️", "💡", "🎯", "🚀", "📊", "✅", "🔐"];
 
@@ -38,7 +40,7 @@ function DocumentEditor({ doc, tags = [], folders = [], documents = [], initialE
 
   useEffect(() => {
     if (editorRef.current && doc && doc.content) {
-      editorRef.current.innerHTML = doc.content;
+      setSafeHtml(editorRef.current, doc.content);
     }
   }, [doc]);
 
@@ -371,7 +373,7 @@ function DocumentEditor({ doc, tags = [], folders = [], documents = [], initialE
         if (el.style.color || el.color) span.style.color = el.style.color || el.color;
         if (el.style.backgroundColor) span.style.backgroundColor = el.style.backgroundColor;
         if (el.style.fontFamily || el.face) span.style.fontFamily = el.style.fontFamily || el.face;
-        span.innerHTML = el.innerHTML;
+        while (el.firstChild) span.appendChild(el.firstChild);
         el.parentNode.replaceChild(span, el);
       });
     }
@@ -392,7 +394,7 @@ function DocumentEditor({ doc, tags = [], folders = [], documents = [], initialE
         if (el.style.fontSize) span.style.fontSize = el.style.fontSize;
         if (el.style.color || el.color) span.style.color = el.style.color || el.color;
         if (el.style.backgroundColor) span.style.backgroundColor = el.style.backgroundColor;
-        span.innerHTML = el.innerHTML;
+        while (el.firstChild) span.appendChild(el.firstChild);
         el.parentNode.replaceChild(span, el);
       });
     }
@@ -413,7 +415,7 @@ function DocumentEditor({ doc, tags = [], folders = [], documents = [], initialE
         if (el.style.fontFamily || el.face) span.style.fontFamily = el.style.fontFamily || el.face;
         if (el.style.fontSize) span.style.fontSize = el.style.fontSize;
         if (el.style.backgroundColor) span.style.backgroundColor = el.style.backgroundColor;
-        span.innerHTML = el.innerHTML;
+        while (el.firstChild) span.appendChild(el.firstChild);
         el.parentNode.replaceChild(span, el);
       });
     }
@@ -432,9 +434,10 @@ function DocumentEditor({ doc, tags = [], folders = [], documents = [], initialE
       await onSave({ title, content, tags: docTags, status, folderId: folderId || null, icon: icon || "📄", relatedDocumentIds });
       setIsEditing(false);
       await loadVersions();
+      feedback.success("Documento salvo com sucesso.");
     } catch (e) {
       console.error("Erro ao salvar documento:", e);
-      alert("Houve um erro ao salvar. Tente novamente.");
+      feedback.error("Houve um erro ao salvar. Tente novamente.");
     } finally {
       setSaving(false);
     }
@@ -447,19 +450,27 @@ function DocumentEditor({ doc, tags = [], folders = [], documents = [], initialE
     setFolderId(doc?.folderId || "");
     setIcon(doc?.icon || "📄");
     setRelatedDocumentIds(Array.isArray(doc?.relatedDocumentIds) ? doc.relatedDocumentIds : []);
-    if (editorRef.current) editorRef.current.innerHTML = doc?.content || "";
+    if (editorRef.current) setSafeHtml(editorRef.current, doc?.content || "");
     setSelectedMedia(null);
     setIsEditing(false);
   };
 
   const handleDelete = async () => {
-    if (doc && doc.id && confirm("Tem certeza que deseja excluir este documento?")) {
+    if (!doc?.id) return;
+    const ok = await feedback.confirm({
+      title: "Excluir documento",
+      message: `Tem certeza que deseja excluir "${title || "este documento"}"? Esta ação não pode ser desfeita.`,
+      confirmLabel: "Excluir",
+      tone: "danger",
+    });
+    if (ok) {
       try {
         setDeleting(true);
         await onDelete(doc.id);
+        feedback.success("Documento excluído.");
       } catch (e) {
         console.error("Erro ao deletar documento:", e);
-        alert("Houve um erro ao excluir. Tente novamente.");
+        feedback.error("Houve um erro ao excluir. Tente novamente.");
       } finally {
         if (editorRef.current) setDeleting(false);
       }
@@ -492,11 +503,8 @@ function DocumentEditor({ doc, tags = [], folders = [], documents = [], initialE
       if (sel.getRangeAt && sel.rangeCount) {
         range = sel.getRangeAt(0);
         range.deleteContents();
-        const el = document.createElement("div");
-        el.innerHTML = html;
-        const frag = document.createDocumentFragment();
-        let node, lastNode;
-        while ((node = el.firstChild)) { lastNode = frag.appendChild(node); }
+        const frag = createSafeFragment(html);
+        const lastNode = frag.lastChild;
         range.insertNode(frag);
         if (lastNode) {
           range = range.cloneRange();
@@ -509,11 +517,25 @@ function DocumentEditor({ doc, tags = [], folders = [], documents = [], initialE
     }
   }, []);
 
-  const handleInsertLink = () => { const url = prompt("URL do link:"); if (url) execCmd("createLink", url); };
+  const handleInsertLink = async () => {
+    const url = await feedback.prompt({
+      title: "Inserir link",
+      label: "URL do link",
+      placeholder: "https://...",
+      confirmLabel: "Inserir",
+    });
+    if (url) execCmd("createLink", url);
+  };
 
-  const handleInsertImage = () => {
-    const choice = confirm("Deseja enviar uma imagem do seu computador? (Clique em OK para selecionar do computador, ou Cancelar para inserir uma URL de Imagem/GIF)");
-    if (choice) {
+  const handleInsertImage = async () => {
+    const fromComputer = await feedback.confirm({
+      title: "Inserir imagem",
+      message: "Deseja enviar uma imagem do seu computador ou informar uma URL externa?",
+      confirmLabel: "Enviar do computador",
+      cancelLabel: "Usar URL externa",
+      tone: "primary",
+    });
+    if (fromComputer) {
       const input = document.createElement("input");
       input.type = "file"; input.accept = "image/*";
       input.onchange = (e) => {
@@ -522,16 +544,38 @@ function DocumentEditor({ doc, tags = [], folders = [], documents = [], initialE
       };
       input.click();
     } else {
-      const url = prompt("URL da imagem ou GIF:");
+      const url = await feedback.prompt({
+        title: "URL da imagem ou GIF",
+        label: "Endereço da imagem",
+        placeholder: "https://.../imagem.png",
+        confirmLabel: "Inserir",
+      });
       if (url) execCmd("insertImage", url);
     }
   };
 
-  const handleInsertTable = () => {
-    const colsInput = prompt("Número de colunas:", "3"); if (!colsInput) return;
-    const rowsInput = prompt("Número de linhas (incluindo cabeçalho):", "3"); if (!rowsInput) return;
+  const handleInsertTable = async () => {
+    const colsInput = await feedback.prompt({
+      title: "Inserir tabela (1/2)",
+      label: "Número de colunas",
+      defaultValue: "3",
+      inputType: "number",
+      confirmLabel: "Próximo",
+    });
+    if (!colsInput) return;
+    const rowsInput = await feedback.prompt({
+      title: "Inserir tabela (2/2)",
+      label: "Número de linhas (incluindo cabeçalho)",
+      defaultValue: "3",
+      inputType: "number",
+      confirmLabel: "Inserir tabela",
+    });
+    if (!rowsInput) return;
     const cols = parseInt(colsInput, 10); const rows = parseInt(rowsInput, 10);
-    if (Number.isNaN(cols) || Number.isNaN(rows) || cols <= 0 || rows <= 0) { alert("Por favor, insira números válidos maiores que zero."); return; }
+    if (Number.isNaN(cols) || Number.isNaN(rows) || cols <= 0 || rows <= 0) {
+      feedback.warning("Por favor, insira números válidos maiores que zero.");
+      return;
+    }
     let tableHtml = `<table style="width: 100%; border-collapse: collapse; margin: 20px 0;"><thead><tr>`;
     for (let c = 0; c < cols; c++) { tableHtml += `<th style="border: 1px solid #d4d4d8; padding: 10px 14px; background-color: #f4f4f5; font-weight: 600; text-align: left;">Cabeçalho ${c + 1}</th>`; }
     tableHtml += `</tr></thead><tbody>`;
@@ -540,8 +584,13 @@ function DocumentEditor({ doc, tags = [], folders = [], documents = [], initialE
     insertHtmlAtCursor(tableHtml);
   };
 
-  const handleInsertVideo = () => {
-    const url = prompt("Insira a URL do vídeo do YouTube ou Google Drive:");
+  const handleInsertVideo = async () => {
+    const url = await feedback.prompt({
+      title: "Inserir vídeo",
+      label: "URL do YouTube ou Google Drive",
+      placeholder: "https://youtube.com/watch?v=...",
+      confirmLabel: "Inserir vídeo",
+    });
     if (!url) return;
     let embedUrl = "";
     if (url.includes("youtube.com") || url.includes("youtu.be")) {
@@ -557,7 +606,9 @@ function DocumentEditor({ doc, tags = [], folders = [], documents = [], initialE
     if (embedUrl) {
       const embedHtml = `<div class="media-embed-container" contenteditable="false" style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; max-width: 100%; margin: 20px 0; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1); border: 1px solid #e5e7eb;"><iframe src="${embedUrl}" frameborder="0" allowfullscreen style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;"></iframe></div><p><br></p>`;
       insertHtmlAtCursor(embedHtml);
-    } else { alert("Formato de URL inválido. Por favor, insira um link válido do YouTube ou do Google Drive compartilhado publicamente."); }
+    } else {
+      feedback.warning("Formato de URL inválido. Insira um link válido do YouTube ou Google Drive.");
+    }
   };
 
   const getTagColor = (tagName) => {
@@ -1121,8 +1172,8 @@ export default function PageDocuments({ session }) {
     setSortDir("desc");
   };
 
-  const handleCreateTag = async (tag) => { try { const created = await api.createTag(tag); setTags(prev => [...prev, created]); setNewTagName(""); } catch (e) { console.error(e); alert("Erro ao criar tag: " + (e.message || "Erro no servidor.")); } };
-  const handleDeleteTag = async (id) => { try { await api.deleteTag(id); setTags(prev => prev.filter(t => t.id !== id)); const updatedDocs = await api.getDocs(); setDocs(updatedDocs); } catch (e) { console.error(e); alert("Erro ao excluir tag: " + (e.message || "Erro no servidor.")); } };
+  const handleCreateTag = async (tag) => { try { const created = await api.createTag(tag); setTags(prev => [...prev, created]); setNewTagName(""); feedback.success("Tag criada."); } catch (e) { console.error(e); feedback.error("Erro ao criar tag: " + (e.message || "Erro no servidor.")); } };
+  const handleDeleteTag = async (id) => { try { await api.deleteTag(id); setTags(prev => prev.filter(t => t.id !== id)); const updatedDocs = await api.getDocs(); setDocs(updatedDocs); feedback.success("Tag excluída."); } catch (e) { console.error(e); feedback.error("Erro ao excluir tag: " + (e.message || "Erro no servidor.")); } };
 
   const openFolderModal = (folder = null) => {
     setEditingFolder(folder);
@@ -1144,24 +1195,32 @@ export default function PageDocuments({ session }) {
       }
       setShowFolderModal(false);
       setEditingFolder(null);
+      feedback.success("Área salva com sucesso.");
     } catch (e) {
       console.error(e);
-      alert("Erro ao salvar área: " + (e.message || "Erro no servidor."));
+      feedback.error("Erro ao salvar área: " + (e.message || "Erro no servidor."));
     } finally {
       setSavingFolder(false);
     }
   };
 
   const handleDeleteFolder = async (folder) => {
-    if (!confirm(`Excluir a área “${folder.name}”? Os documentos ficarão em “Sem área”.`)) return;
+    const ok = await feedback.confirm({
+      title: "Excluir área",
+      message: `Excluir a área “${folder.name}”? Os documentos serão movidos para “Sem área”.`,
+      confirmLabel: "Excluir área",
+      tone: "danger",
+    });
+    if (!ok) return;
     try {
       await api.deleteDocumentFolder(folder.id);
       setFolders(current => current.filter(item => item.id !== folder.id));
       setDocs(current => current.map(item => item.folderId === folder.id ? { ...item, folderId: null } : item));
       if (selectedFolderId === folder.id) setSelectedFolderId("all");
+      feedback.success("Área excluída.");
     } catch (e) {
       console.error(e);
-      alert("Erro ao excluir área: " + (e.message || "Erro no servidor."));
+      feedback.error("Erro ao excluir área: " + (e.message || "Erro no servidor."));
     }
   };
 

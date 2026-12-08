@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "../../services/api";
 import { Icons } from "../../icons/Icons";
+import { TableSkeleton } from "../../components/ui/Skeleton";
+import { feedback } from "../../components/ui/FeedbackProvider";
 import PageUsers from "../Users/PageUsers";
 
 const TAB_TOOLS = "tools";
@@ -126,15 +128,22 @@ export default function PageControlArea() {
   }, [activeTab, refreshKey]);
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Deseja realmente remover este item?")) return;
+    const ok = await feedback.confirm({
+      title: "Remover registro",
+      message: "Deseja realmente remover este item da Área de Controle?",
+      confirmLabel: "Remover",
+      tone: "danger",
+    });
+    if (!ok) return;
     try {
       if (activeTab === TAB_TOOLS) await api.deleteControlTool(id);
       else if (activeTab === TAB_FINANCIAL) await api.deleteControlFinancial(id);
       else if (activeTab === TAB_ACCESS) await api.deleteControlAccess(id);
       setRefreshKey(k => k + 1);
+      feedback.success("Item removido com sucesso.");
     } catch (e) {
       console.error(e);
-      alert("Erro ao remover");
+      feedback.error("Erro ao remover o item.");
     }
   };
 
@@ -162,9 +171,10 @@ export default function PageControlArea() {
       }
       setIsModalOpen(false);
       setRefreshKey(k => k + 1);
+      feedback.success("Registro salvo com sucesso.");
     } catch (e) {
       console.error(e);
-      alert("Erro ao salvar");
+      feedback.error("Erro ao salvar o registro.");
     }
   };
 
@@ -177,8 +187,9 @@ export default function PageControlArea() {
         ...current,
         [TAB_DOCUMENTS]: current[TAB_DOCUMENTS].map(item => item.id === document.id ? updated : item),
       }));
+      feedback.success("Visibilidade atualizada.");
     } catch (error) {
-      alert(error.message || "Não foi possível alterar a visibilidade do documento.");
+      feedback.error(error.message || "Não foi possível alterar a visibilidade do documento.");
     } finally {
       setSavingDocumentId(null);
     }
@@ -224,7 +235,7 @@ export default function PageControlArea() {
         />
       ) : <div style={{ background: "var(--bg-card)", border: "1px solid var(--border)", borderRadius: "12px", overflow: "hidden" }}>
         {loading ? (
-          <div style={{ padding: "40px", textAlign: "center", color: "var(--text-muted)" }}>Carregando...</div>
+          <TableSkeleton rows={6} columns={columns.length + 1} />
         ) : (
           <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>

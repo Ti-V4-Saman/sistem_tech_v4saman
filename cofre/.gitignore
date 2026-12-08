@@ -1,0 +1,75 @@
+# ============================================================================
+# .gitignore Blindado — Proibição Absoluta de Segredos e Dados Sensíveis no Git
+# ============================================================================
+
+# Variáveis de ambiente (mantenha apenas .env.example no repositório)
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+
+# Chaves privadas, certificados e credenciais de cloud
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.crt
+*.cer
+id_rsa
+id_ed25519
+*service-account*.json
+*credentials*.json
+*secrets*.json
+*secrets*.yaml
+*secrets*.yml
+.npmrc
+.pypirc
+.netrc
+
+# Bancos de dados locais, dumps e backups
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+data/
+*.dump
+*.bak
+*.sql.gz
+backups/
+dumps/
+
+# Logs e telemetria local (podem conter dados de sessão/PII em dev)
+*.log
+logs/
+security-audit-report.txt
+GUIA-LOCAL-AGENTE.md
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Dependências e artefatos de build
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+dist/
+build/
+out/
+.next/
+.nuxt/
+coverage/
+vendor/
+
+# Arquivos temporários de SO e IDEs
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/*.local

@@ -7,6 +7,7 @@ import { StatusPill } from "../../components/ui/StatusPill";
 import { formatCurrency } from "../../utils/formatters";
 import { TelephonyModal } from "./TelephonyModal";
 import { Icons } from "../../icons/Icons";
+import { feedback } from "../../components/ui/FeedbackProvider";
 
 function parseCsvRows(text, separator) {
   const rows = [];
@@ -195,20 +196,41 @@ export default function PageTelephony({ permissions = [] }) {
     return count;
   }, [category, status, team, sector]);
 
+  const downloadAuthenticatedExport = async (endpoint, filename) => {
+    try {
+      const accessToken = api.getStoredSession()?.accessToken;
+      const headers = accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
+      const res = await fetch(`${import.meta.env.VITE_API_URL || "/api"}${endpoint}`, { headers });
+      if (!res.ok) throw new Error(`Erro HTTP ${res.status}`);
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      feedback.success("Exportação iniciada.");
+    } catch (err) {
+      feedback.error(`Falha ao exportar arquivo: ${err.message}`);
+    }
+  };
+
   const handleExportCsv = () => {
-    window.open(`${import.meta.env.VITE_API_URL || "/api"}/telephony/export/csv?token=${api.getStoredSession()?.accessToken}`, '_blank');
+    downloadAuthenticatedExport("/telephony/export/csv", "telefonia_export.csv");
   };
 
   const handleExportSql = () => {
-    window.open(`${import.meta.env.VITE_API_URL || "/api"}/telephony/export/sql?token=${api.getStoredSession()?.accessToken}`, '_blank');
+    downloadAuthenticatedExport("/telephony/export/sql", "telefonia_export.sql");
   };
 
   const handleImportCSV = async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
     event.target.value = '';
-    if (!file.name.toLowerCase().endsWith(".csv")) { alert("Selecione um arquivo no formato CSV."); return; }
-    if (file.size > 5 * 1024 * 1024) { alert("O arquivo CSV deve ter no máximo 5 MB."); return; }
+    if (!file.name.toLowerCase().endsWith(".csv")) { feedback.warning("Selecione um arquivo no formato CSV."); return; }
+    if (file.size > 5 * 1024 * 1024) { feedback.warning("O arquivo CSV deve ter no máximo 5 MB."); return; }
     try {
       setImporting(true);
       const text = await file.text();
@@ -247,9 +269,9 @@ export default function PageTelephony({ permissions = [] }) {
       }
       await loadData();
       const failureMessage = failures.length ? ` ${failures.length} falharam${failures.length <= 3 ? ` (${failures.join("; ")})` : ""}.` : "";
-      alert(`Importação concluída: ${imported} adicionadas, ${skipped} ignoradas.${failureMessage}`);
+      feedback.success(`Importação concluída: ${imported} adicionadas, ${skipped} ignoradas.${failureMessage}`, 6000);
     } catch (err) {
-      alert("Erro ao processar arquivo: " + err.message);
+      feedback.error("Erro ao processar arquivo: " + err.message);
     } finally {
       setImporting(false);
     }
@@ -259,9 +281,10 @@ export default function PageTelephony({ permissions = [] }) {
     try {
       const newStatus = item.status === 'ativo' ? 'inativo' : 'ativo';
       await api.updateTelephony(item.id, { ...item, status: newStatus });
+      feedback.success(`Status alterado para ${newStatus}.`);
       loadData();
     } catch (err) {
-      alert("Erro ao alterar status: " + err.message);
+      feedback.error("Erro ao alterar status: " + err.message);
     }
   };
 
@@ -276,23 +299,21 @@ export default function PageTelephony({ permissions = [] }) {
               <>
                 <input type="file" ref={fileInputRef} accept=".csv" style={{ display: 'none' }} onChange={handleImportCSV} />
                 <button 
-                  className="btn btn--secondary" 
-                  style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)', color: 'var(--text-primary)', gap: '6px' }}
+                  className="btn btn--outline" 
                   disabled={importing}
                   onClick={() => fileInputRef.current?.click()}
                 >
-                  {importing ? 'Importando...' : '📥 Importar CSV'}
+                  <Icons.Plus /> {importing ? 'Importando...' : 'Importar CSV'}
                 </button>
               </>
             )}
             {canExport && (
               <>
                 <button 
-                  className="btn btn--secondary" 
-                  style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)', color: 'var(--text-primary)', gap: '6px' }}
+                  className="btn btn--outline" 
                   onClick={handleExportCsv}
                 >
-                  📤 Exportar CSV
+                  <Icons.ExternalLink /> Exportar CSV
                 </button>
               </>
             )}

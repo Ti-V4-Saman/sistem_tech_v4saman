@@ -1,0 +1,277 @@
+/* ============================================================
+   V4 COMPANY / MKT LAB — DESIGN SYSTEM TOKENS (v2.1 Crafted UX)
+   Fonte única de verdade para Light & Dark Mode.
+   Baseado em v4company-design-system.html + Diretrizes Craft UX/UI:
+   - Regra 60-30-10 (neutros precisos, 1 cor de destaque da marca)
+   - Contraste WCAG AA+ em ambos os temas
+   - Profundidade natural (bordas 1px + sombras sutis, zero glassmorphism gratuito)
+   - Zero paletas clichês (roxo-neon/ciano genérico)
+   ============================================================ */
+
+:root {
+  /* ─ MARCA V4 COMPANY (Vermelho Oficial) ─ */
+  --v4-50: #fff6f6;
+  --v4-100: #ffecec;
+  --v4-200: #ffc1c2;
+  --v4-300: #ff9697;
+  --v4-400: #ff6b6d;
+  --v4-500: #ff4143;
+  --v4-600: #e92e30;
+  --v4-700: #c71c1e;
+  --v4-800: #a50e10;
+  --v4-950: #610001;
+
+  /* ─ ALIASES PRIMÁRIOS ─ */
+  --color-primary: var(--v4-600);
+  --color-primary-hover: var(--v4-700);
+  --color-primary-pressed: var(--v4-800);
+  --color-primary-light: var(--v4-100);
+  --color-primary-fg: #ffffff;
+
+  /* ─ ESCALA NEUTRA OFICIAL V4 ─ */
+  --n-0: #ffffff;
+  --n-50: #fafafa;
+  --n-100: #f5f5f5;
+  --n-200: #e5e5e5;
+  --n-300: #d4d4d4;
+  --n-400: #a3a3a3;
+  --n-500: #737373;
+  --n-600: #525252;
+  --n-700: #404040;
+  --n-800: #262626;
+  --n-900: #171717;
+  --n-950: #0a0a0a;
+
+  /* ─ PALETA DE SERVIÇOS — MKT LAB ─ */
+  /* Sales / CRM — Rose */
+  --rose-50: #fff1f2;
+  --rose-200: #fecdd3;
+  --rose-500: #f43f5e;
+  --rose-600: #e11d48;
+  /* Workforce — Blue */
+  --blue-50: #eff6ff;
+  --blue-200: #bfdbfe;
+  --blue-500: #3b82f6;
+  --blue-600: #2563eb;
+  /* HOps — Amber */
+  --amber-50: #fffbeb;
+  --amber-200: #fde68a;
+  --amber-500: #f59e0b;
+  --amber-600: #d97706;
+  /* Finance — Emerald */
+  --emerald-50: #ecfdf5;
+  --emerald-200: #a7f3d0;
+  --emerald-500: #10b981;
+  --emerald-600: #059669;
+
+  /* ─ TOKENS SEMÂNTICOS NEUTROS (LIGHT MODE — MKT LAB) ─ */
+  --neutral-pure-white: #ffffff;
+  --neutral-pure-black: #0a0a0a;
+  --neutral-bg-subtle-01: #ffffff;
+  --neutral-bg-subtle-02: #f5f5f5;
+  --neutral-bg-subtle-03: #e5e5e5;
+  --neutral-bg-subtle-enable: #e5e5e5;
+  --neutral-bg-subtle-hover: #eaeaea;
+  --neutral-bg-subtle-pressed: #d4d4d4;
+  --neutral-bg-tint-01: #525252;
+  --neutral-bg-tint-02: #262626;
+  --neutral-bg-disable: rgba(229, 229, 229, 0.48);
+  --neutral-100-80: rgba(245, 245, 245, 0.85);
+  --neutral-fg-high-contrast: #171717;
+  --neutral-fg-low-contrast: #525252;
+  --neutral-fg-disable: #737373;
+  --neutral-icon-high-contrast: #171717;
+  --neutral-icon-low-contrast: #525252;
+  --neutral-icon-disable: #737373;
+  --neutral-border-subtle-enable: #e5e5e5;
+  --neutral-border-subtle-hover: #d4d4d4;
+  --neutral-border-subtle-pressed: #a3a3a3;
+  --neutral-border-disable: rgba(163, 163, 163, 0.35);
+
+  /* ─ SUPERFÍCIES (60% neutras) ─ */
+  --bg-page: var(--n-50);
+  --bg-card: var(--n-0);
+  --bg-secondary: var(--n-100);
+  --bg-input: var(--n-0);
+  --bg-dark: var(--n-800);
+  --bg-dark-hover: #333333;
+  --surface-elevated: var(--n-0);
+  --surface-soft: var(--n-100);
+
+  /* ─ TEXTO (WCAG AA/AAA) ─ */
+  --text-primary: var(--n-900);
+  --text-secondary: var(--n-600);
+  --text-muted: #636363; /* Contraste >= 5.7:1 sobre #fafafa e #ffffff */
+  --text-inverse: var(--n-0);
+  --text-brand: var(--v4-600);
+
+  /* ─ BORDAS (30% estrutura) ─ */
+  --border: var(--n-200);
+  --border-muted: var(--n-100);
+  --border-strong: var(--n-300);
+
+  /* ─ STATUS SEMÂNTICOS (WCAG AA) ─ */
+  --success: #16a34a;
+  --success-bg: #f0fdf4;
+  --success-text: #166534;
+  --warning: #d97706;
+  --warning-bg: #fffbeb;
+  --warning-text: #92400e;
+  --danger: var(--v4-600);
+  --danger-bg: var(--v4-50);
+  --danger-text: var(--v4-700);
+  --info: var(--blue-600);
+  --info-bg: var(--blue-50);
+  --info-text: #1e40af;
+
+  /* ─ GRADIENTES OFICIAIS (CONTAINED) ─ */
+  --grad-brand: linear-gradient(135deg, var(--v4-600), var(--v4-700));
+  --grad-hero: linear-gradient(180deg, var(--n-0), var(--n-50));
+
+  /* ─ RAIOS ─ */
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 10px;
+  --r-xl: 12px;
+  --r-2xl: 16px;
+  --r-full: 9999px;
+
+  /* ─ SOMBRAS NATURAIS EM CAMADAS SUTIS ─ */
+  --sh-xs: 0 1px 2px rgba(10, 10, 10, 0.05);
+  --sh-sm: 0 1px 3px rgba(10, 10, 10, 0.06), 0 1px 2px -1px rgba(10, 10, 10, 0.04);
+  --sh-md: 0 4px 12px -2px rgba(10, 10, 10, 0.08), 0 2px 4px -2px rgba(10, 10, 10, 0.04);
+  --sh-lg: 0 12px 28px -6px rgba(10, 10, 10, 0.12), 0 4px 8px -4px rgba(10, 10, 10, 0.05);
+  --sh-brand: 0 6px 18px -4px rgba(233, 46, 48, 0.22);
+  --sh-brand-strong: 0 10px 26px -6px rgba(233, 46, 48, 0.30);
+  --sh-card-hover: 0 6px 16px -4px rgba(10, 10, 10, 0.08);
+  --focus-ring: 0 0 0 3px rgba(233, 46, 48, 0.22);
+
+  /* ─ TIPOGRAFIA ─ */
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: 'Montserrat', 'Inter', system-ui, sans-serif;
+  --font-hero: 'Bebas Neue', 'Montserrat', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* ─ ESCALA TIPOGRÁFICA ─ */
+  --tx-xs: 12px;
+  --tx-sm: 14px;
+  --tx-base: 16px;
+  --tx-lg: 18px;
+  --tx-xl: 20px;
+  --tx-2xl: 24px;
+  --tx-3xl: 30px;
+  --tx-4xl: 36px;
+  --tx-hero: 60px;
+
+  /* ─ ESPAÇAMENTO (MÚLTIPLOS DE 4px/8px) ─ */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+  --sp-16: 64px;
+
+  /* ─ LAYOUT ─ */
+  --nav-h: 56px;
+  --nav-h-lg: 64px;
+  --sidebar-w: 264px;
+  --max-w: 1200px;
+  --content-max-w: 1440px;
+  --pad: 24px;
+
+  /* ─ MOVIMENTO ─ */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+
+  color-scheme: light;
+}
+
+/* ============================================================
+   DARK MODE — DERIVADO DA ESCALA NEUTRA V4 (#0a0a0a → #262626)
+   Superfícies sólidas, contraste WCAG AA+, zero blur gratuito
+   ============================================================ */
+html[data-theme="dark"] {
+  --neutral-pure-white: #171717;
+  --neutral-pure-black: #fafafa;
+  --neutral-bg-subtle-01: #0a0a0a;
+  --neutral-bg-subtle-02: #121212;
+  --neutral-bg-subtle-03: #1f1f1f;
+  --neutral-bg-subtle-enable: #262626;
+  --neutral-bg-subtle-hover: #2c2c2c;
+  --neutral-bg-subtle-pressed: #383838;
+  --neutral-bg-tint-01: #a3a3a3;
+  --neutral-bg-tint-02: #d4d4d4;
+  --neutral-bg-disable: rgba(64, 64, 64, 0.36);
+  --neutral-100-80: rgba(18, 18, 18, 0.92);
+  --neutral-fg-high-contrast: #fafafa;
+  --neutral-fg-low-contrast: #d4d4d4;
+  --neutral-fg-disable: #737373;
+  --neutral-icon-high-contrast: #fafafa;
+  --neutral-icon-low-contrast: #a3a3a3;
+  --neutral-icon-disable: #737373;
+  --neutral-border-subtle-enable: #262626;
+  --neutral-border-subtle-hover: #404040;
+  --neutral-border-subtle-pressed: #525252;
+  --neutral-border-disable: rgba(82, 82, 82, 0.4);
+
+  /* Superfícies sólidas (elevação por luminância, não por blur) */
+  --bg-page: #0a0a0a;
+  --bg-card: #141414;
+  --bg-secondary: #1c1c1c;
+  --bg-input: #1a1a1a;
+  --bg-dark: #171717;
+  --bg-dark-hover: #262626;
+  --surface-elevated: #1c1c1c;
+  --surface-soft: #121212;
+
+  /* Texto com contraste AA/AAA sobre #141414 e #0a0a0a */
+  --text-primary: #fafafa;
+  --text-secondary: #d4d4d4;
+  --text-muted: #a3a3a3; /* Contraste 7.1:1 sobre #141414 */
+  --text-inverse: #fafafa;
+  --text-brand: var(--v4-400);
+
+  /* Bordas nítidas 1px */
+  --border: #262626;
+  --border-muted: #1c1c1c;
+  --border-strong: #3a3a3a;
+
+  /* Primária com brilho ajustado para fundo escuro */
+  --color-primary: var(--v4-600);
+  --color-primary-hover: var(--v4-500);
+  --color-primary-light: rgba(233, 46, 48, 0.14);
+
+  /* Status semânticos dark (WCAG AA) */
+  --success: #22c55e;
+  --success-bg: rgba(34, 197, 94, 0.14);
+  --success-text: #4ade80;
+  --warning: #f59e0b;
+  --warning-bg: rgba(245, 158, 11, 0.14);
+  --warning-text: #fbbf24;
+  --danger: var(--v4-500);
+  --danger-bg: rgba(233, 46, 48, 0.15);
+  --danger-text: #ff8082;
+  --info: #3b82f6;
+  --info-bg: rgba(59, 130, 246, 0.15);
+  --info-text: #93c5fd;
+
+  /* Sombras controladas para dark mode */
+  --sh-xs: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --sh-sm: 0 2px 6px rgba(0, 0, 0, 0.50);
+  --sh-md: 0 8px 20px -4px rgba(0, 0, 0, 0.60);
+  --sh-lg: 0 16px 36px -8px rgba(0, 0, 0, 0.72);
+  --sh-brand: 0 6px 20px -4px rgba(233, 46, 48, 0.28);
+  --sh-brand-strong: 0 10px 28px -6px rgba(233, 46, 48, 0.36);
+  --sh-card-hover: 0 8px 22px -4px rgba(0, 0, 0, 0.62);
+  --focus-ring: 0 0 0 3px rgba(255, 107, 109, 0.32);
+
+  --grad-hero: linear-gradient(180deg, #141414, #0a0a0a);
+
+  color-scheme: dark;
+}

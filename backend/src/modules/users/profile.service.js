@@ -162,9 +162,19 @@ export async function ensureBaseOrganization() {
   return rows[0];
 }
 
+const DIMENSION_ID_BY_SLUG_SQL = {
+  teams: 'SELECT id FROM teams WHERE organization_id = ? AND slug = ? LIMIT 1',
+  job_roles: 'SELECT id FROM job_roles WHERE organization_id = ? AND slug = ? LIMIT 1',
+  seniorities: 'SELECT id FROM seniorities WHERE organization_id = ? AND slug = ? LIMIT 1',
+  areas: 'SELECT id FROM areas WHERE organization_id = ? AND slug = ? LIMIT 1',
+  business_units: 'SELECT id FROM business_units WHERE organization_id = ? AND slug = ? LIMIT 1',
+};
+
 async function getIdBySlug(table, organizationId, slug) {
   if (!slug) return null;
-  const { rows } = await query(`SELECT id FROM ${table} WHERE organization_id = ? AND slug = ? LIMIT 1`, [organizationId, slug]);
+  const sql = DIMENSION_ID_BY_SLUG_SQL[table];
+  if (!sql) throw new HttpError(400, 'Dimensão inválida.');
+  const { rows } = await query(sql, [organizationId, slug]);
   return rows[0]?.id || null;
 }
 

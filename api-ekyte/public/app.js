@@ -10,6 +10,39 @@ const API_BASE = (function () {
   return `${path}/api/bi`;
 })();
 
+function setSafeHtml(element, html) {
+  if (!element) return;
+  if (!html) {
+    element.replaceChildren();
+    return;
+  }
+  const tag = (element.tagName || '').toUpperCase();
+  const wrapped =
+    tag === 'TBODY' || tag === 'THEAD' || tag === 'TFOOT'
+      ? `<table><tbody>${html}</tbody></table>`
+      : tag === 'SELECT'
+        ? `<select>${html}</select>`
+        : String(html);
+  const parsed = new DOMParser().parseFromString(wrapped, 'text/html');
+  parsed.body.querySelectorAll('script, iframe, object, embed, form').forEach((n) => n.remove());
+  parsed.body.querySelectorAll('*').forEach((n) => {
+    [...n.attributes].forEach((attr) => {
+      const name = attr.name.toLowerCase();
+      const val = attr.value.trim().toLowerCase();
+      if (name.startsWith('on') || ((name === 'href' || name === 'src') && val.startsWith('javascript:'))) {
+        n.removeAttribute(attr.name);
+      }
+    });
+  });
+  const source =
+    tag === 'TBODY' || tag === 'THEAD' || tag === 'TFOOT'
+      ? parsed.querySelector('tbody')
+      : tag === 'SELECT'
+        ? parsed.querySelector('select')
+        : parsed.body;
+  element.replaceChildren(...(source ? Array.from(source.childNodes) : []));
+}
+
 // Suporte para Modo Incorporado (Iframe / Embed em outro sistema)
 (function initEmbedMode() {
   const params = new URLSearchParams(window.location.search);
@@ -347,7 +380,7 @@ function renderWorkspaceOptions(searchTerm = '') {
     });
   }
 
-  container.innerHTML = items.join('');
+  setSafeHtml(container, items.join(''));
   highlightedWorkspaceIndex = -1;
 
   container.querySelectorAll('.dropdown-option').forEach((opt) => {
@@ -448,7 +481,7 @@ function populateDropdownOptions(meta) {
       opts.push(`<option value="${esc(val)}">${esc(label)}</option>`);
     });
 
-    el.innerHTML = opts.join('');
+    setSafeHtml(el, opts.join(''));
     if ([...el.options].some((o) => o.value === currentVal)) {
       el.value = currentVal;
     } else {
@@ -634,10 +667,10 @@ function renderActiveChips() {
   const strip = $('#chipsStrip');
 
   if (chips.length > 0) {
-    container.innerHTML = chips.join('');
+    setSafeHtml(container, chips.join(''));
     strip.style.display = 'flex';
   } else {
-    container.innerHTML = '';
+    container.replaceChildren();
     strip.style.display = 'none';
   }
 }
@@ -739,16 +772,19 @@ function renderKpiCards(k) {
     },
   ];
 
-  $('#kpisSection').innerHTML = cards
-    .map(
-      (c) => `
+  setSafeHtml(
+    $('#kpisSection'),
+    cards
+      .map(
+        (c) => `
       <div class="kpi-card" style="--kpi-color: ${c.color}">
         <div class="kpi-title"><i style="background:${c.color}"></i>${c.title}</div>
         <div class="kpi-value">${c.value}</div>
         <div class="kpi-sub">${c.sub}</div>
       </div>`
-    )
-    .join('');
+      )
+      .join('')
+  );
 
   $('#activeResultCount').textContent = `Total: ${fmtNum(k.totalTickets)} chamados`;
 }
@@ -926,7 +962,9 @@ function renderSlaChart(k) {
     },
   });
 
-  $('#slaLegendList').innerHTML = `
+  setSafeHtml(
+    $('#slaLegendList'),
+    `
     <div class="legend-item-row" data-sla="NO_PRAZO">
       <div class="legend-item-label"><i style="background:#10b981"></i>No Prazo</div>
       <div class="legend-item-value">${fmtNum(onTime)} <span style="font-size:11px;color:var(--text-dim)">(${total > 0 ? ((onTime / total) * 100).toFixed(0) : 0}%)</span></div>
@@ -939,7 +977,8 @@ function renderSlaChart(k) {
       <div class="legend-item-label"><i style="background:#475569"></i>Sem Prazo Definido</div>
       <div class="legend-item-value">${fmtNum(noDue)} <span style="font-size:11px;color:var(--text-dim)">(${total > 0 ? ((noDue / total) * 100).toFixed(0) : 0}%)</span></div>
     </div>
-  `;
+  `
+  );
 
   $$('#slaLegendList .legend-item-row').forEach((row) => {
     row.addEventListener('click', () => {
@@ -956,23 +995,25 @@ function renderSlaChart(k) {
 function renderExecutorsRanking(list) {
   const container = $('#executorsRankingList');
   if (!list.length) {
-    container.innerHTML = `<div class="empty-state-notice">Nenhum ticket encontrado para os filtros atuais</div>`;
+    setSafeHtml(container, `<div class="empty-state-notice">Nenhum ticket encontrado para os filtros atuais</div>`);
     return;
   }
 
-  container.innerHTML = list
-    .map((item) => {
-      const isSelected = state.executor === item.executor;
-      const total = Number(item.total_tickets || 0);
-      const ok = Number(item.no_prazo || 0);
-      const late = Number(item.total_atrasados || 0);
-      const none = Math.max(0, total - ok - late);
+  setSafeHtml(
+    container,
+    list
+      .map((item) => {
+        const isSelected = state.executor === item.executor;
+        const total = Number(item.total_tickets || 0);
+        const ok = Number(item.no_prazo || 0);
+        const late = Number(item.total_atrasados || 0);
+        const none = Math.max(0, total - ok - late);
 
-      const okPct = total > 0 ? (ok / total) * 100 : 0;
-      const latePct = total > 0 ? (late / total) * 100 : 0;
-      const nonePct = total > 0 ? (none / total) * 100 : 0;
+        const okPct = total > 0 ? (ok / total) * 100 : 0;
+        const latePct = total > 0 ? (late / total) * 100 : 0;
+        const nonePct = total > 0 ? (none / total) * 100 : 0;
 
-      return `
+        return `
       <div class="rank-row-item ${isSelected ? 'selected' : ''}" data-executor="${esc(item.executor)}">
         <div class="rank-avatar">${getInitials(item.executor)}</div>
         <div class="rank-item-info">
@@ -997,8 +1038,9 @@ function renderExecutorsRanking(list) {
           </div>
         </div>
       </div>`;
-    })
-    .join('');
+      })
+      .join('')
+  );
 
   $$('#executorsRankingList .rank-row-item').forEach((row) => {
     row.addEventListener('click', () => {
@@ -1015,23 +1057,25 @@ function renderExecutorsRanking(list) {
 function renderPrioritiesRanking(list) {
   const container = $('#prioritiesRankingList');
   if (!list.length) {
-    container.innerHTML = `<div class="empty-state-notice">Nenhum ticket encontrado para os filtros atuais</div>`;
+    setSafeHtml(container, `<div class="empty-state-notice">Nenhum ticket encontrado para os filtros atuais</div>`);
     return;
   }
 
-  container.innerHTML = list
-    .map((item) => {
-      const isSelected = String(state.priority) === String(item.priority);
-      const total = Number(item.total || 0);
-      const ok = Number(item.no_prazo || 0);
-      const late = Number(item.atrasados || 0);
-      const none = Math.max(0, total - ok - late);
+  setSafeHtml(
+    container,
+    list
+      .map((item) => {
+        const isSelected = String(state.priority) === String(item.priority);
+        const total = Number(item.total || 0);
+        const ok = Number(item.no_prazo || 0);
+        const late = Number(item.atrasados || 0);
+        const none = Math.max(0, total - ok - late);
 
-      const okPct = total > 0 ? (ok / total) * 100 : 0;
-      const latePct = total > 0 ? (late / total) * 100 : 0;
-      const nonePct = total > 0 ? (none / total) * 100 : 0;
+        const okPct = total > 0 ? (ok / total) * 100 : 0;
+        const latePct = total > 0 ? (late / total) * 100 : 0;
+        const nonePct = total > 0 ? (none / total) * 100 : 0;
 
-      return `
+        return `
       <div class="rank-row-item ${isSelected ? 'selected' : ''}" data-prio="${item.priority}">
         <div class="rank-item-info">
           <div class="rank-item-header">
@@ -1055,8 +1099,9 @@ function renderPrioritiesRanking(list) {
           </div>
         </div>
       </div>`;
-    })
-    .join('');
+      })
+      .join('')
+  );
 
   $$('#prioritiesRankingList .rank-row-item').forEach((row) => {
     row.addEventListener('click', () => {
@@ -1086,17 +1131,19 @@ function renderStagesFunnel(bottlenecks, stageTabs) {
     1
   );
 
-  container.innerHTML = phases
-    .map((p, idx) => {
-      const b = bMap[p] || {};
-      const t = tMap[p] || {};
-      const n = Number(b.tickets_na_etapa || t.total || 0);
-      const widthPct = Math.max(6, (n / maxCount) * 100);
-      const avgDays = b.avg_days_in_phase !== undefined ? `${fmtDec(b.avg_days_in_phase, 1)}d` : '—';
-      const openCount = Number(t.total_ativos || 0);
-      const isSelected = state.phase === p;
+  setSafeHtml(
+    container,
+    phases
+      .map((p, idx) => {
+        const b = bMap[p] || {};
+        const t = tMap[p] || {};
+        const n = Number(b.tickets_na_etapa || t.total || 0);
+        const widthPct = Math.max(6, (n / maxCount) * 100);
+        const avgDays = b.avg_days_in_phase !== undefined ? `${fmtDec(b.avg_days_in_phase, 1)}d` : '—';
+        const openCount = Number(t.total_ativos || 0);
+        const isSelected = state.phase === p;
 
-      return `
+        return `
       <div class="funnel-stage-row ${isSelected ? 'selected' : ''}" data-stage="${p}">
         <span class="funnel-stage-name">${p}</span>
         <div class="funnel-track">
@@ -1115,8 +1162,9 @@ function renderStagesFunnel(bottlenecks, stageTabs) {
           </div>
         </div>
       </div>`;
-    })
-    .join('');
+      })
+      .join('')
+  );
 
   $$('#stagesFunnelContainer .funnel-stage-row').forEach((row) => {
     row.addEventListener('click', () => {
@@ -1132,21 +1180,23 @@ function renderStagesFunnel(bottlenecks, stageTabs) {
 function renderWorkspacesRanking(list) {
   const container = $('#workspacesRankingList');
   if (!list.length) {
-    container.innerHTML = `<div class="empty-state-notice">Nenhum workspace encontrado</div>`;
+    setSafeHtml(container, `<div class="empty-state-notice">Nenhum workspace encontrado</div>`);
     return;
   }
 
-  container.innerHTML = list
-    .map((w) => {
-      const isSelected = state.workspace === w.workspace;
-      const total = Number(w.total || 0);
-      const late = Number(w.atrasados || 0);
-      const ok = Number(w.no_prazo || 0);
-      const okPct = total > 0 ? (ok / total) * 100 : 0;
-      const latePct = total > 0 ? (late / total) * 100 : 0;
-      const nonePct = Math.max(0, 100 - okPct - latePct);
+  setSafeHtml(
+    container,
+    list
+      .map((w) => {
+        const isSelected = state.workspace === w.workspace;
+        const total = Number(w.total || 0);
+        const late = Number(w.atrasados || 0);
+        const ok = Number(w.no_prazo || 0);
+        const okPct = total > 0 ? (ok / total) * 100 : 0;
+        const latePct = total > 0 ? (late / total) * 100 : 0;
+        const nonePct = Math.max(0, 100 - okPct - latePct);
 
-      return `
+        return `
       <div class="rank-row-item ${isSelected ? 'selected' : ''}" data-ws="${esc(w.workspace)}">
         <div class="rank-item-info">
           <div class="rank-item-header">
@@ -1170,8 +1220,9 @@ function renderWorkspacesRanking(list) {
           </div>
         </div>
       </div>`;
-    })
-    .join('');
+      })
+      .join('')
+  );
 
   $$('#workspacesRankingList .rank-row-item').forEach((row) => {
     row.addEventListener('click', () => {
@@ -1203,11 +1254,11 @@ function renderTicketsTable(data) {
 
   const rows = data.items || [];
   if (!rows.length) {
-    tbody.innerHTML = `<tr><td colspan="10"><div class="empty-state-notice">Nenhum chamado corresponde aos filtros selecionados</div></td></tr>`;
+    setSafeHtml(tbody, `<tr><td colspan="10"><div class="empty-state-notice">Nenhum chamado corresponde aos filtros selecionados</div></td></tr>`);
     return;
   }
 
-  tbody.innerHTML = rows
+  const rowsHtml = rows
     .map((t) => {
       const delay = Number(t.delay_minutes || 0);
       const isOpen = Number(t.status) === 1 || Number(t.status) === 2;
@@ -1268,6 +1319,7 @@ function renderTicketsTable(data) {
       </tr>`;
     })
     .join('');
+  setSafeHtml(tbody, rowsHtml);
 
   $$('#ticketsTableBody tr[data-ticket-id]').forEach((row) => {
     row.addEventListener('click', () => {
@@ -1292,11 +1344,14 @@ function closeDrawerUI() {
 async function showTicketDrawer(id) {
   openDrawerUI();
   const body = $('#ticketDrawerBody');
-  body.innerHTML = `
+  setSafeHtml(
+    body,
+    `
     <div style="padding:40px;text-align:center;color:var(--text-dim)">
       <div class="sync-icon spin" style="font-size:24px;margin-bottom:10px">↻</div>
-      Carregando detalhes do chamado #${id}...
-    </div>`;
+      Carregando detalhes do chamado #${esc(id)}...
+    </div>`
+  );
 
   try {
     const data = await fetchJSON(`${API_BASE}/tickets/${id}`);
@@ -1343,7 +1398,7 @@ async function showTicketDrawer(id) {
       })
       .join('');
 
-    body.innerHTML = `
+    const drawerHtml = `
       <div class="drawer-top-bar">
         <div style="display:flex;align-items:center;gap:8px">
           <span class="drawer-ticket-id">#${t.id}</span>
@@ -1542,6 +1597,7 @@ async function showTicketDrawer(id) {
         </div>
       </div>
     `;
+    setSafeHtml(body, drawerHtml);
 
     $('#btnCloseDrawer')?.addEventListener('click', closeDrawerUI);
 
@@ -1554,10 +1610,13 @@ async function showTicketDrawer(id) {
       });
     });
   } catch (err) {
-    body.innerHTML = `
+    setSafeHtml(
+      body,
+      `
       <div style="padding:30px;color:var(--late)">
         Erro ao carregar detalhes do chamado: ${esc(err.message)}
-      </div>`;
+      </div>`
+    );
   }
 }
 
@@ -1568,12 +1627,12 @@ function updateSyncStatus(meta) {
   const el = $('#syncStatusText');
 
   if (meta.isSyncRunning) {
-    el.innerHTML = `<span style="color:var(--warn)">● Sincronização em andamento...</span>`;
+    setSafeHtml(el, `<span style="color:var(--warn)">● Sincronização em andamento...</span>`);
     return;
   }
 
   if (last) {
-    el.innerHTML = `Última sincronização: <b>${fmtDateTime(last.finished_at || last.started_at)}</b> (${last.run_type})`;
+    setSafeHtml(el, `Última sincronização: <b>${fmtDateTime(last.finished_at || last.started_at)}</b> (${esc(last.run_type)})`);
   } else {
     el.textContent = 'Sincronização configurada (a cada 1 hora)';
   }

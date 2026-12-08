@@ -14,8 +14,13 @@ cleanupTimer.unref?.();
 export function securityHeaders(req, res, next) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Content-Security-Policy', "frame-ancestors 'none'");
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Cache-Control', 'no-store');
+  if (process.env.APP_ENV === 'production') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
+  }
   next();
 }
 
@@ -34,6 +39,8 @@ export function rateLimit({ windowMs = 60_000, limit = 120 } = {}) {
     requestHits.set(key, current);
 
     if (current.count > limit) {
+      const retryAfterSec = Math.max(1, Math.ceil((current.resetAt - now) / 1000));
+      res.setHeader('Retry-After', String(retryAfterSec));
       return res.status(429).json({ error: 'Too many requests. Try again later.' });
     }
 

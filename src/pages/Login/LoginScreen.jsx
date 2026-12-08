@@ -58,7 +58,7 @@ export default function LoginScreen({ onLogin, theme, onToggleTheme }) {
   // Renderiza o botão do Google
   useEffect(() => {
     if (!googleReady || !googleButtonRef.current || !window.google?.accounts?.id || !activeClientId) return;
-    googleButtonRef.current.innerHTML = "";
+    googleButtonRef.current.replaceChildren();
     window.google.accounts.id.initialize({
       client_id: activeClientId,
       hosted_domain: activeDomain,
@@ -98,101 +98,117 @@ export default function LoginScreen({ onLogin, theme, onToggleTheme }) {
   };
 
   return (
-    <div className="login-page" style={{ background: theme === "dark" ? "var(--bg-page)" : "#fbfbfb" }}>
-      <button className="theme-toggle login-theme-toggle" onClick={onToggleTheme} type="button" aria-label={theme === "dark" ? "Usar tema claro" : "Usar tema escuro"} title={theme === "dark" ? "Usar tema claro" : "Usar tema escuro"}>
+    <div className="v4-login">
+      <button
+        className="theme-toggle v4-login__theme"
+        onClick={onToggleTheme}
+        type="button"
+        aria-label={theme === "dark" ? "Usar tema claro" : "Usar tema escuro"}
+        title={theme === "dark" ? "Usar tema claro" : "Usar tema escuro"}
+      >
         {theme === "dark" ? <Icons.Sun /> : <Icons.Moon />}
       </button>
 
-      <div
-        className="login-card"
-        style={{
-          textAlign: "center",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: "48px 40px",
-          background: "var(--bg-card)",
-          border: "1px solid var(--border)",
-          borderRadius: "var(--r-xl)",
-          boxShadow: "var(--sh-lg)",
-          width: "100%",
-          maxWidth: "400px",
-        }}
-      >
-        <BrandMark />
-        <span className="login-card__eyebrow">Central de operações</span>
-        <h2 style={{ fontSize: 20, fontWeight: 700, color: "var(--text-primary)", marginBottom: 8 }}>
-          TechOps · V4 Company
-        </h2>
-        <p style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 28 }}>
-          {developmentLoginEnabled ? "Entre rapidamente para testar o sistema." : "Acesse com sua conta corporativa Google."}
-        </p>
-
-        {error && (
-          <div
-            style={{
-              background: "rgba(239, 68, 68, 0.1)",
-              color: "#ef4444",
-              padding: "10px 14px",
-              borderRadius: 8,
-              fontSize: 13,
-              marginBottom: 16,
-              border: "1px solid rgba(239, 68, 68, 0.2)",
-              width: "100%",
-              boxSizing: "border-box",
-              textAlign: "left",
-            }}
-          >
-            ⚠️ {error}
+      {/* Painel Institucional V4 (Editorial Dark) */}
+      <aside className="v4-login__showcase" aria-hidden="true">
+        <div className="v4-login__brand-row">
+          <BrandMark className="v4-login__logo" />
+          <div>
+            <strong>V4 Company</strong>
+            <span>Saman &amp; Associados</span>
           </div>
-        )}
+        </div>
 
-        {loading ? (
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, padding: "20px 0" }}>
-            <div
-              className="spinner"
-              style={{
-                width: 28,
-                height: 28,
-                border: "3px solid rgba(0,0,0,0.1)",
-                borderTopColor: "var(--color-primary)",
-                borderRadius: "50%",
-                animation: "spin 1s linear infinite",
-              }}
-            />
-            <span style={{ fontSize: 13, color: "var(--text-secondary)" }}>Entrando...</span>
-          </div>
-        ) : (
-          <div className="login-options">
-            {developmentLoginEnabled && (
-              <>
-                <button type="button" className="login-development-button" onClick={handleDevelopmentLogin}>
-                  <Icons.Zap />
-                  <span><strong>Entrar no ambiente de desenvolvimento</strong><small>Sem usar uma conta Google</small></span>
-                  <Icons.ChevronRight />
-                </button>
-                <div className="login-divider"><span>ou entre com Google</span></div>
-              </>
-            )}
-            <div ref={googleButtonRef} style={{ display: "flex", justifyContent: "center", minHeight: "44px" }} />
-          </div>
-        )}
-
-        {!activeClientId && (
-          <div className="login-warning" style={{ marginTop: 16 }}>
-            Configure <code>GOOGLE_CLIENT_ID</code> no seu .env para ativar o login.
-          </div>
-        )}
-
-        {developmentLoginEnabled ? (
-          <div className="login-development-note"><span />Modo de desenvolvimento ativo</div>
-        ) : (
-          <p style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 24 }}>
-            Somente contas do domínio <strong>@{activeDomain}</strong> são aceitas.
+        <div className="v4-login__hero">
+          <span className="v4-login__pill">CENTRAL TECHOPS</span>
+          <h1 className="v4-login__headline">
+            OPERAÇÃO, DADOS E<br />
+            <span>AUTOMAÇÃO EM ESCALA</span>
+          </h1>
+          <p className="v4-login__copy">
+            Monitoramento de fluxos n8n e Typebot, gestão da carteira de clientes,
+            base de conhecimento e BI operacional do time de tecnologia.
           </p>
-        )}
-      </div>
+        </div>
+
+        <ul className="v4-login__pillars">
+          <li>
+            <span className="v4-login__pillar-dot v4-login__pillar-dot--rose" />
+            <span>Saúde de automações e alertas em tempo real</span>
+          </li>
+          <li>
+            <span className="v4-login__pillar-dot v4-login__pillar-dot--blue" />
+            <span>Carteira de clientes, squads e instâncias centralizadas</span>
+          </li>
+          <li>
+            <span className="v4-login__pillar-dot v4-login__pillar-dot--emerald" />
+            <span>BI Operacional BRIU integrado ao eKyte</span>
+          </li>
+        </ul>
+      </aside>
+
+      {/* Painel de Autenticação */}
+      <main className="v4-login__panel">
+        <div className="v4-login__card">
+          <div className="v4-login__card-head">
+            <BrandMark compact className="v4-login__logo-sm" />
+            <span className="v4-login__eyebrow">Acesso Corporativo</span>
+            <h2 className="v4-login__title">Entrar no TechOps</h2>
+            <p className="v4-login__subtitle">
+              {developmentLoginEnabled
+                ? "Entre rapidamente no ambiente de testes ou use sua conta corporativa Google."
+                : "Acesse com sua conta corporativa Google autorizada."}
+            </p>
+          </div>
+
+          {error && (
+            <div className="alert alert--danger v4-login__error" role="alert">
+              <Icons.AlertTriangle />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {loading ? (
+            <div className="v4-login__loading" role="status" aria-live="polite">
+              <div className="v4-login__spinner" />
+              <span>Validando sessão...</span>
+            </div>
+          ) : (
+            <div className="login-options">
+              {developmentLoginEnabled && (
+                <>
+                  <button type="button" className="login-development-button" onClick={handleDevelopmentLogin}>
+                    <Icons.Zap />
+                    <span>
+                      <strong>Entrar no ambiente de desenvolvimento</strong>
+                      <small>Sessão local rápida sem Google OAuth</small>
+                    </span>
+                    <Icons.ChevronRight />
+                  </button>
+                  <div className="login-divider"><span>ou entre com Google</span></div>
+                </>
+              )}
+              <div ref={googleButtonRef} className="v4-login__google" />
+            </div>
+          )}
+
+          {!activeClientId && (
+            <div className="alert alert--warning v4-login__warning">
+              <span>Configure <code>GOOGLE_CLIENT_ID</code> no <code>.env</code> para habilitar o login Google.</span>
+            </div>
+          )}
+
+          <div className="v4-login__footer">
+            {developmentLoginEnabled ? (
+              <span className="status-chip status-chip--healthy">Modo desenvolvimento ativo</span>
+            ) : (
+              <p className="v4-login__domain">
+                Exclusivo para contas <strong>@{activeDomain}</strong>
+              </p>
+            )}
+          </div>
+        </div>
+      </main>
     </div>
   );
 }

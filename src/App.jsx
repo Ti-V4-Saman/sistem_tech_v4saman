@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useEffect } from "react";
+import { lazy, Suspense, useState, useEffect, useRef } from "react";
 import { Routes, Route, useNavigate, useLocation, Link, Navigate } from "react-router-dom";
 import { api } from "./services/api";
 import { Icons } from "./icons/Icons";
@@ -20,8 +20,9 @@ const PageFlowTemplates = lazy(() => import("./pages/FlowTemplates/PageFlowTempl
 const PageAlerts = lazy(() => import("./pages/Alerts/PageAlerts"));
 const PageAboutUs = lazy(() => import("./pages/AboutUs/PageAboutUs"));
 const PageControlArea = lazy(() => import("./pages/ControlArea/PageControlArea"));
+const PageCofre = lazy(() => import("./pages/Cofre/PageCofre"));
+const PageAudit = lazy(() => import("./pages/Audit/PageAudit"));
 import LoginScreen from "./pages/Login/LoginScreen";
-import { CommandPalette } from "./components/app/CommandPalette";
 import { BrandMark } from "./components/app/BrandMark";
 
 const NAV = [
@@ -34,7 +35,9 @@ const NAV = [
   { id: "flows", path: "/fluxos", label: "Modelos de Fluxos", section: "Operação", icon: <Icons.Zap />, requiresAdmin: true },
   { id: "alerts", path: "/alertas", label: "Alertas", section: "Operação", icon: <Icons.Bell />, isAdminOnly: true },
   { id: "control", path: "/controle", label: "Área de Controle", section: "Administração", icon: <Icons.Lock />, isAdminOnly: true },
+  { id: "cofre", path: "/cofre", label: "Cofre", section: "Administração", icon: <Icons.Lock />, isAdminOnly: true },
   { id: "settings", path: "/configuracoes", label: "Configurações", section: "Administração", icon: <Icons.Settings />, isAdminOnly: true },
+  { id: "audit", path: "/auditoria", label: "Auditoria", section: "Administração", icon: <Icons.Activity />, isAdminOnly: true },
   { id: "about", path: "/sobre-nos", label: "Sobre Nós", section: "Suporte", icon: <Icons.Sparkles /> },
   { id: "help", path: "/ajuda", label: "Ajuda & Suporte", section: "Suporte", icon: <Icons.HelpCircle /> },
 ];
@@ -62,7 +65,6 @@ export default function App() {
   const [theme, setTheme] = useState(() => localStorage.getItem("techhub.theme") || "dark");
   const [notifications, setNotifications] = useState([]);
   const [showNotifications, setShowNotifications] = useState(false);
-  const [commandOpen, setCommandOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
   const isAdmin = session?.user?.accessRoleSlug === "admin" || session?.user?.accessRoleSlug === "super-admin";
@@ -89,20 +91,20 @@ export default function App() {
     return () => desktopQuery.removeEventListener("change", syncSidebar);
   }, []);
 
-  useEffect(() => {
-    const onKeyDown = (event) => {
-      const isCommandShortcut = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k";
-      if (isCommandShortcut) {
-        event.preventDefault();
-        setCommandOpen(true);
-      }
-    };
-
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
-
   const canSeeNotifications = isAdmin;
+  const lastTrackedPathRef = useRef("");
+
+  useEffect(() => {
+    const userId = session?.user?.id;
+    const currentPath = location.pathname;
+    if (!userId || !currentPath || currentPath === "/cofre" || currentPath.startsWith("/cofre/")) {
+      return;
+    }
+    const trackKey = `${userId}:${currentPath}`;
+    if (lastTrackedPathRef.current === trackKey) return;
+    lastTrackedPathRef.current = trackKey;
+    void api.recordPageView(currentPath);
+  }, [session?.user?.id, location.pathname]);
 
   useEffect(() => {
     if (!canSeeNotifications) {
@@ -204,8 +206,8 @@ export default function App() {
         <aside className="sidebar" aria-label="Navegação principal">
           <div className="sidebar__header">
             <button type="button" className="org-switcher" onClick={() => navigateTo("home")} aria-label="Ir para o início">
-              <BrandMark compact />
-              <span className="org-identity"><strong>TechOps</strong><small>V4 Company</small></span>
+              <BrandMark compact className="org-switcher__logo" />
+              <span className="org-identity"><strong>TechOps</strong><small>V4 Company Saman</small></span>
             </button>
             <button type="button" className="sidebar__close" onClick={() => setSidebarOpen(false)} aria-label="Fechar menu">×</button>
           </div>
@@ -262,16 +264,32 @@ export default function App() {
       <div className="main-area">
         <header className="topbar">
           <div className="topbar__left">
-            <button className="icon-button sidebar-toggle" onClick={() => setSidebarOpen(true)} aria-label="Abrir menu" aria-expanded={sidebarOpen}><Icons.Menu /></button>
+            <button
+              type="button"
+              className="topbar__collapse-btn"
+              onClick={() => setSidebarOpen(prev => !prev)}
+              aria-label={sidebarOpen ? "Recolher menu lateral" : "Expandir menu lateral"}
+              aria-expanded={sidebarOpen}
+              title={sidebarOpen ? "Recolher menu" : "Expandir menu"}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                {sidebarOpen ? (
+                  <>
+                    <path d="m11 17-5-5 5-5" />
+                    <path d="m18 17-5-5 5-5" />
+                  </>
+                ) : (
+                  <>
+                    <path d="m13 17 5-5-5-5" />
+                    <path d="m6 17 5-5-5-5" />
+                  </>
+                )}
+              </svg>
+            </button>
             <div className="topbar__context">
               <span>{currentNavItem.section}</span>
               <strong>{currentNavItem.label}</strong>
             </div>
-            <button type="button" className="command-trigger" onClick={() => setCommandOpen(true)}>
-              <Icons.Search />
-              <span>Buscar em todo o sistema...</span>
-              <kbd>Ctrl K</kbd>
-            </button>
           </div>
           <div className="topbar__right">
             {canSeeNotifications && (
@@ -406,7 +424,9 @@ export default function App() {
                   <Route path="/alertas" element={isSuperAdmin ? <PageAlerts permissions={session?.permissions || []} /> : <div style={{ color: "var(--text-muted)", padding: "40px", textAlign: "center" }}>Acesso negado.</div>} />
                   <Route path="/usuarios" element={isSuperAdmin ? <Navigate to="/controle?secao=usuarios" replace /> : <div style={{ color: "var(--text-muted)", padding: "40px", textAlign: "center" }}>Acesso negado.</div>} />
                   <Route path="/perfil" element={<PageProfile session={session} onSessionUpdate={setSession} />} />
+                  <Route path="/cofre" element={isSuperAdmin ? <PageCofre /> : <div style={{ color: "var(--text-muted)", padding: "40px", textAlign: "center" }}>Acesso negado.</div>} />
                   <Route path="/configuracoes" element={isSuperAdmin ? <PageSettings session={session} /> : <div style={{ color: "var(--text-muted)", padding: "40px", textAlign: "center" }}>Acesso negado.</div>} />
+                  <Route path="/auditoria" element={isSuperAdmin ? <PageAudit /> : <div style={{ color: "var(--text-muted)", padding: "40px", textAlign: "center" }}>Acesso negado.</div>} />
                   <Route path="/controle" element={isSuperAdmin ? <PageControlArea /> : <div style={{ color: "var(--text-muted)", padding: "40px", textAlign: "center" }}>Acesso negado.</div>} />
                   <Route path="*" element={<div style={{ color: "var(--text-muted)", padding: "40px", textAlign: "center" }}>Página não encontrada.</div>} />
                 </Routes>
@@ -415,13 +435,6 @@ export default function App() {
           </div>
         </main>
       </div>
-
-      <CommandPalette
-        open={commandOpen}
-        onClose={() => setCommandOpen(false)}
-        onNavigate={navigateTo}
-        isAdmin={isAdmin}
-      />
     </div>
   );
 }

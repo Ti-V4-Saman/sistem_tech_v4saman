@@ -80,6 +80,36 @@ services:
       EKYTE_API_KEY: ${EKYTE_API_KEY}
       EKYTE_BASE_URL: ${EKYTE_BASE_URL:-https://api.ekyte.com}
       SYNC_CRON: ${SYNC_CRON:-0 * * * *}
+      COFRE_HOST: cofre
+      COFRE_PORT: 3100
+      COFRE_GATEWAY_SECRET: ${COFRE_GATEWAY_SECRET}
+      COFRE_DB_ADMIN_EMAIL: ${COFRE_DB_ADMIN_EMAIL:-giovani.maia@v4company.com}
+    depends_on:
+      - cofre
+    networks:
+      - techops_network
+
+  # ============================================================
+  # 2b. Cofre (somente rede interna; acesso apenas via gateway admin /api/cofre)
+  # ============================================================
+  cofre:
+    build:
+      context: .
+      dockerfile: Dockerfile.cofre
+    container_name: techops_cofre
+    restart: always
+    environment:
+      APP_ENV: production
+      APP_HOST: 0.0.0.0
+      APP_PORT: 3100
+      APP_ORIGIN: ${COFRE_APP_ORIGIN:-https://techops.v4saman.com}
+      GATEWAY_SHARED_SECRET: ${COFRE_GATEWAY_SECRET}
+      COFRE_DB_PATH: /app/data/cofre.db
+      SESSION_SECRET: ${COFRE_SESSION_SECRET}
+      VAULT_ENCRYPTION_KEY: ${COFRE_VAULT_ENCRYPTION_KEY}
+      ALLOW_PRIVATE_DB_HOSTS: ${COFRE_ALLOW_PRIVATE_DB_HOSTS:-true}
+    volumes:
+      - cofre_data:/app/data
     networks:
       - techops_network
 
@@ -105,6 +135,7 @@ services:
 
 volumes:
   mysql_data:
+  cofre_data:
 
 networks:
   techops_network:

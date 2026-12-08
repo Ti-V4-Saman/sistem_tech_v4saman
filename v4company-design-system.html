@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>V4 Company / MKT Lab — Design System v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<style>
+/* ============================================================
+   V4 COMPANY / MKT LAB — DESIGN SYSTEM v2.0
+   Extraído de: workforce, suporte, base de conhecimento, hops, mktlab/home
+   ⚡ Novo em v2: App Shell, Sidebar, Nav Items, Org Switcher,
+      Service Cards, Semantic Tokens expandidos, Paleta de Serviços
+============================================================ */
+
+/* ── 1. CSS TOKENS ── */
+:root {
+  /* ─ MARCA ─ */
+  --v4-50:#fff6f6; --v4-100:#ffecec; --v4-200:#ffc1c2;
+  --v4-300:#ff9697; --v4-400:#ff6b6d; --v4-500:#ff4143;
+  --v4-600:#e92e30; --v4-700:#c71c1e; --v4-800:#a50e10;
+  --v4-950:#610001;
+
+  /* ─ ALIASES PRIMÁRIOS ─ */
+  --color-primary:#e92e30;
+  --color-primary-hover:#c71c1e;
+  --color-primary-light:#ffecec;
+  --color-primary-fg:#fff;
+
+  /* ─ NEUTROS (escala base) ─ */
+  --n-0:#fff; --n-50:#fafafa; --n-100:#f5f5f5;
+  --n-200:#e5e5e5; --n-300:#d4d4d4; --n-400:#a3a3a3;
+  --n-500:#737373; --n-600:#525252; --n-700:#404040;
+  --n-800:#262626; --n-900:#171717; --n-950:#0a0a0a;
+
+  /* ─ TOKENS SEMÂNTICOS NEUTROS — MKT LAB ─ */
+  --neutral-pure-white:#ffffff;
+  --neutral-pure-black:#000000;
+  --neutral-bg-subtle-01:#ffffff;    /* Content area bg */
+  --neutral-bg-subtle-02:#f5f5f5;    /* Sidebar / TopBar bg */
+  --neutral-bg-subtle-03:#e5e5e5;
+  --neutral-bg-subtle-enable:#e5e5e5;  /* Nav item ativo */
+  --neutral-bg-subtle-hover:#d4d4d4;   /* Hover state */
+  --neutral-bg-subtle-pressed:#a3a3a3; /* Pressed state */
+  --neutral-bg-tint-01:#525252;
+  --neutral-bg-tint-02:#262626;
+  --neutral-bg-disable:#e5e5e552;
+  --neutral-100-80:#f5f5f5cc;
+  --neutral-fg-high-contrast:#171717;
+  --neutral-fg-low-contrast:#525252;
+  --neutral-fg-disable:#737373;
+  --neutral-icon-high-contrast:#171717;
+  --neutral-icon-low-contrast:#525252;
+  --neutral-icon-disable:#737373;
+  --neutral-border-subtle-enable:#e5e5e5;
+  --neutral-border-subtle-hover:#d4d4d4;
+  --neutral-border-subtle-pressed:#a3a3a3;
+  --neutral-border-disable:#a3a3a352;
+
+  /* ─ PALETA DE SERVIÇOS — MKT LAB ─ */
+  /* Sales / CRM — Rose */
+  --rose-50:#fff1f2; --rose-200:#fecdd3; --rose-500:#f43f5e; --rose-600:#e11d48;
+  /* Workforce — Blue */
+  --blue-50:#eff6ff; --blue-200:#bfdbfe; --blue-500:#3b82f6; --blue-600:#2563eb;
+  /* HOps — Amber */
+  --amber-50:#fffbeb; --amber-200:#fde68a; --amber-500:#f59e0b; --amber-600:#d97706;
+  /* Finance — Emerald */
+  --emerald-50:#ecfdf5; --emerald-200:#a7f3d0; --emerald-500:#10b981; --emerald-600:#059669;
+
+  /* ─ SUPERFÍCIES ─ */
+  --bg-page:#fafafa; --bg-card:#fff; --bg-input:#e5e5e5;
+  --bg-secondary:#f5f5f5; --bg-dark:#262626; --bg-dark-hover:#333;
+
+  /* ─ TEXTO ─ */
+  --text-primary:#171717; --text-secondary:#525252;
+  --text-muted:#737373; --text-inverse:#fff;
+  --text-brand:#e92e30;
+
+  /* ─ BORDAS ─ */
+  --border:#e5e5e5; --border-muted:#f5f5f5;
+
+  /* ─ RAIOS ─ */
+  --r-xs:4px; --r-sm:6px; --r-md:8px; --r-lg:10px;
+  --r-xl:12px; --r-2xl:16px; --r-full:9999px;
+
+  /* ─ SOMBRAS ─ */
+  --sh-xs:0 1px 2px rgba(0,0,0,.05);
+  --sh-sm:0 2px 8px -2px rgba(0,0,0,.08);
+  --sh-md:0 4px 12px -2px rgba(0,0,0,.12);
+  --sh-lg:0 8px 24px -4px rgba(0,0,0,.15);
+  --sh-brand:0 8px 24px -4px rgba(233,46,48,.15);
+  --sh-brand-strong:0 8px 32px -4px rgba(233,46,48,.25);
+  --sh-card-hover:0 4px 16px rgba(0,0,0,.05);
+
+  /* ─ FONTES ─ */
+  --font-sans:'Inter',system-ui,sans-serif;
+  --font-display:'Montserrat',system-ui,sans-serif;
+  --font-hero:'Bebas Neue',sans-serif;
+
+  /* ─ TAMANHOS DE TEXTO ─ */
+  --tx-xs:12px; --tx-sm:14px; --tx-base:16px;
+  --tx-lg:18px; --tx-xl:20px; --tx-2xl:24px;
+  --tx-3xl:30px; --tx-4xl:36px; --tx-hero:60px;
+
+  /* ─ ESPAÇAMENTOS ─ */
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;
+  --sp-5:20px;--sp-6:24px;--sp-8:32px;--sp-10:40px;
+  --sp-12:48px;--sp-16:64px;
+
+  /* ─ STATUS ─ */
+  --success:#22c55e;--success-bg:#f0fdf4;--success-text:#166534;
+  --warning:#eab308;--warning-bg:#fef9c3;--warning-text:#ca8a04;
+  --danger:#e92e30;--danger-bg:#fff6f6;--danger-text:#c71c1e;
+  --info:#2563eb;--info-bg:#dbeafe;--info-text:#1e40af;
+
+  /* ─ GRADIENTES ─ */
+  --grad-brand:linear-gradient(135deg,#e92e30,#c71c1e);
+  --grad-hero:linear-gradient(180deg,#fff,#fafafa);
+
+  /* ─ LAYOUT ─ */
+  --nav-h:56px; --nav-h-lg:64px;
+  --sidebar-w:264px;
+  --max-w:1200px; --content-max-w:1152px; --pad:24px;
+}
+
+/* ── 2. RESET ── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;-webkit-font-smoothing:antialiased}
+body{font-family:var(--font-sans);font-size:var(--tx-base);line-height:1.5;color:var(--text-primary);background:var(--bg-page)}
+a{color:var(--color-primary);text-decoration:none}
+a:hover{color:var(--color-primary-hover)}
+img,svg{display:block;max-width:100%}
+
+/* ── 3. TIPOGRAFIA ── */
+.t-hero{font-family:var(--font-hero);font-size:var(--tx-hero);line-height:1.05;letter-spacing:.01em}
+.t-hero .accent{color:var(--color-primary)}
+h1,.h1{font-family:var(--font-display);font-size:var(--tx-4xl);font-weight:800;line-height:1.2;color:var(--text-primary)}
+h2,.h2{font-family:var(--font-display);font-size:var(--tx-2xl);font-weight:700;line-height:1.3;color:var(--text-primary)}
+h3,.h3{font-family:var(--font-sans);font-size:var(--tx-xl);font-weight:600;line-height:1.375;color:var(--text-primary)}
+h4,.h4{font-family:var(--font-sans);font-size:var(--tx-lg);font-weight:600;color:var(--text-primary)}
+h5,.h5{font-family:var(--font-sans);font-size:var(--tx-sm);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)}
+p{color:var(--text-secondary);line-height:1.6}
+.t-sm{font-size:var(--tx-sm)}
+.t-xs{font-size:var(--tx-xs)}
+.t-muted{color:var(--text-muted)}
+.t-brand{color:var(--color-primary)}
+.t-inverse{color:var(--text-inverse)}
+.t-bold{font-weight:700}
+.t-semibold{font-weight:600}
+.t-medium{font-weight:500}
+/* Greeting (MKT Lab /home) */
+.t-greeting{font-size:var(--tx-sm);font-weight:500;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-muted)}
+.t-page-title{font-size:var(--tx-3xl);font-weight:600;letter-spacing:-0.75px;line-height:36px;color:var(--text-primary)}
+
+/* ── 4. LAYOUT ── */
+.container{width:100%;max-width:var(--max-w);margin-inline:auto;padding-inline:var(--pad)}
+.page-wrapper{min-height:100vh;padding-top:var(--nav-h);background:var(--bg-page)}
+.page-content{max-width:var(--max-w);margin:0 auto;padding:var(--sp-6) var(--pad)}
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--sp-6)}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-6)}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--sp-4)}
+.grid-6{display:grid;grid-template-columns:repeat(6,1fr);gap:var(--sp-4)}
+@media(max-width:1024px){.grid-4,.grid-6{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:768px){.grid-2,.grid-3,.grid-4,.grid-6{grid-template-columns:1fr}}
+.flex{display:flex}.flex-col{flex-direction:column}
+.items-center{align-items:center}.items-start{align-items:flex-start}
+.justify-between{justify-content:space-between}.justify-center{justify-content:center}
+.gap-2{gap:var(--sp-2)}.gap-3{gap:var(--sp-3)}.gap-4{gap:var(--sp-4)}.gap-6{gap:var(--sp-6)}
+.w-full{width:100%}.mt-2{margin-top:var(--sp-2)}.mt-4{margin-top:var(--sp-4)}.mt-6{margin-top:var(--sp-6)}
+.mb-2{margin-bottom:var(--sp-2)}.mb-4{margin-bottom:var(--sp-4)}.mb-6{margin-bottom:var(--sp-6)}
+
+/* ── 5. APP SHELL — MKT LAB ── */
+/* Layout raiz: Sidebar + Main Area */
+.app-shell{display:flex;height:100vh;width:100%;overflow:hidden;background:var(--neutral-bg-subtle-02)}
+
+/* ─ SIDEBAR ─ */
+.sidebar{width:var(--sidebar-w);min-width:var(--sidebar-w);height:100vh;background:var(--neutral-bg-subtle-02);display:flex;flex-direction:column;flex-shrink:0;overflow:hidden}
+.sidebar__header{height:64px;padding:var(--sp-4);display:flex;align-items:center;flex-shrink:0}
+
+/* Org Switcher */
+.org-switcher{display:flex;align-items:center;gap:var(--sp-2);width:232px;height:54px;padding:6px 8px;background:var(--neutral-pure-white);border:1.25px solid transparent;border-radius:var(--r-sm);cursor:pointer;transition:background .15s;font-family:var(--font-sans)}
+.org-switcher:hover{background:var(--neutral-pure-white);border-color:var(--neutral-border-subtle-enable)}
+.org-badge{width:32px;height:32px;border-radius:var(--r-md);background:var(--n-200);border:1.25px solid var(--neutral-border-subtle-enable);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:var(--text-primary);flex-shrink:0}
+.org-badge--brand{background:var(--color-primary);color:#fff;border-color:var(--color-primary)}
+.org-name{flex:1;font-size:var(--tx-sm);font-weight:500;color:var(--text-primary);text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.org-chevron{color:var(--text-muted);flex-shrink:0}
+
+/* Sidebar Nav Area */
+.sidebar__nav{flex:1;overflow-y:auto;padding:0 var(--sp-2)}
+.sidebar__nav::-webkit-scrollbar{width:4px}
+.sidebar__nav::-webkit-scrollbar-track{background:transparent}
+.sidebar__nav::-webkit-scrollbar-thumb{background:var(--n-300);border-radius:var(--r-full)}
+.sidebar__nav::-webkit-scrollbar-thumb:hover{background:var(--n-400)}
+
+/* Nav Section Label */
+.nav-section-label{display:flex;align-items:center;height:32px;padding:0 var(--sp-2);font-size:var(--tx-xs);font-weight:500;color:var(--neutral-fg-low-contrast);border-radius:var(--r-md);letter-spacing:.01em}
+
+/* Nav Item */
+.nav-item{display:flex;align-items:center;gap:var(--sp-2);height:32px;padding:var(--sp-2);border-radius:var(--r-md);font-size:var(--tx-base);font-weight:400;color:var(--neutral-fg-high-contrast);background:transparent;border:none;cursor:pointer;width:100%;text-align:left;font-family:var(--font-sans);transition:background .1s;text-decoration:none}
+.nav-item:hover{background:var(--neutral-bg-subtle-enable)}
+.nav-item--active{background:var(--neutral-bg-subtle-enable);font-weight:500}
+.nav-item--active .nav-item__icon{color:var(--color-primary)}
+.nav-item__icon{width:16px;height:16px;flex-shrink:0;color:var(--neutral-icon-high-contrast);display:flex;align-items:center;justify-content:center}
+.nav-item--active .nav-item__icon svg,.nav-item--active .nav-item__icon{color:var(--color-primary)}
+.nav-item__label{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ─ MAIN AREA ─ */
+.main-area{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+
+/* Top Nav Bar (MKT Lab /home) */
+.topbar{height:64px;background:var(--neutral-bg-subtle-02);display:flex;align-items:center;justify-content:space-between;padding:0 var(--sp-6);flex-shrink:0}
+.topbar__left{display:flex;align-items:center;gap:var(--sp-3)}
+.topbar__right{display:flex;align-items:center;gap:var(--sp-3)}
+.topbar__collapse-btn{width:32px;height:32px;border-radius:var(--r-md);background:transparent;border:none;color:var(--neutral-icon-high-contrast);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s}
+.topbar__collapse-btn:hover{background:var(--neutral-bg-subtle-enable)}
+
+/* Avatar Inicial (MKT Lab) */
+.avatar-initials{width:40px;height:40px;border-radius:var(--r-full);background:var(--neutral-bg-subtle-01);border:1.25px solid var(--neutral-border-subtle-enable);display:flex;align-items:center;justify-content:center;font-size:var(--tx-xs);font-weight:500;color:var(--text-primary);cursor:pointer;flex-shrink:0;transition:border-color .15s}
+.avatar-initials:hover{border-color:var(--neutral-border-subtle-hover)}
+.avatar-initials:focus{outline:2px solid var(--color-primary);outline-offset:2px}
+.avatar-initials--sm{width:28px;height:28px;font-size:10px}
+.avatar-initials--lg{width:48px;height:48px;font-size:var(--tx-sm)}
+
+/* Main Content Area */
+.main-content{flex:1;background:var(--neutral-bg-subtle-01);overflow-y:auto;padding:var(--sp-6)}
+.content-wrapper{max-width:var(--content-max-w);margin:0 auto;padding:var(--sp-10) var(--sp-8)}
+
+/* ── 6. PAGE HEADER — MKT LAB HOME ── */
+.page-header{margin-bottom:var(--sp-10)}
+.page-header__greeting{font-size:var(--tx-sm);font-weight:500;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-muted);margin-bottom:var(--sp-1)}
+.page-header__title{font-size:var(--tx-3xl);font-weight:600;letter-spacing:-0.75px;line-height:36px;color:var(--text-primary);margin-bottom:var(--sp-2)}
+.page-header__subtitle{font-size:var(--tx-base);font-weight:400;color:var(--text-secondary)}
+
+/* ── 7. SERVICE CARDS — MKT LAB HOME ── */
+.service-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--sp-5)}
+@media(max-width:1024px){.service-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.service-grid{grid-template-columns:1fr}}
+
+.service-card{background:#ffffff;border-radius:var(--r-2xl);border:1.25px solid rgba(229,229,229,.8);padding:var(--sp-6);display:flex;flex-direction:column;transition:all 200ms ease-out;cursor:pointer}
+.service-card:hover{box-shadow:var(--sh-card-hover)}
+
+/* Variante Rose (Sales/CRM) */
+.service-card--rose:hover{border-color:var(--rose-200)}
+.service-card--rose .service-card__icon-wrap{background:var(--rose-50)}
+.service-card--rose .service-card__icon{color:var(--rose-600)}
+.service-card--rose .service-card__dot{background:var(--rose-500)}
+.service-card--rose .service-card__link:hover{color:var(--rose-600)}
+
+/* Variante Blue (Workforce) */
+.service-card--blue:hover{border-color:var(--blue-200)}
+.service-card--blue .service-card__icon-wrap{background:var(--blue-50)}
+.service-card--blue .service-card__icon{color:var(--blue-600)}
+.service-card--blue .service-card__dot{background:var(--blue-500)}
+.service-card--blue .service-card__link:hover{color:var(--blue-600)}
+
+/* Variante Amber (HOps) */
+.service-card--amber:hover{border-color:var(--amber-200)}
+.service-card--amber .service-card__icon-wrap{background:var(--amber-50)}
+.service-card--amber .service-card__icon{color:var(--amber-600)}
+.service-card--amber .service-card__dot{background:var(--amber-500)}
+.service-card--amber .service-card__link:hover{color:var(--amber-600)}
+
+/* Variante Emerald (Finance) */
+.service-card--emerald:hover{border-color:var(--emerald-200)}
+.service-card--emerald .service-card__icon-wrap{background:var(--emerald-50)}
+.service-card--emerald .service-card__icon{color:var(--emerald-600)}
+.service-card--emerald .service-card__dot{background:var(--emerald-500)}
+.service-card--emerald .service-card__link:hover{color:var(--emerald-600)}
+
+/* Anatomia interna do Service Card */
+.service-card__icon-wrap{width:48px;height:48px;border-radius:var(--r-xl);display:flex;align-items:center;justify-content:center;margin-bottom:var(--sp-3);flex-shrink:0}
+.service-card__icon{width:24px;height:24px;display:flex;align-items:center;justify-content:center}
+.service-card__title{font-size:var(--tx-lg);font-weight:600;color:var(--text-primary);margin-bottom:var(--sp-2)}
+.service-card__desc{font-size:var(--tx-sm);font-weight:400;color:var(--text-secondary);margin-bottom:var(--sp-5);flex:1}
+.service-card__features{display:flex;flex-direction:column;gap:var(--sp-2);margin-bottom:auto}
+.service-card__feature{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--tx-sm);color:var(--text-secondary)}
+.service-card__dot{width:4px;height:4px;border-radius:var(--r-full);flex-shrink:0}
+.service-card__link{display:flex;align-items:center;gap:6px;font-size:var(--tx-sm);font-weight:500;color:var(--text-primary);margin-top:var(--sp-6);text-decoration:none;transition:all 200ms;background:none;border:none;cursor:pointer;font-family:var(--font-sans);padding:0}
+.service-card__link:hover{gap:10px}
+.service-card__link-icon{width:14px;height:14px;transition:transform 200ms}
+.service-card:hover .service-card__link-icon{transform:translateX(2px)}
+
+/* ── 8. NAVBAR DARK (workforce / hops) ── */
+.navbar{position:fixed;top:0;left:0;right:0;z-index:100;height:var(--nav-h);display:flex;align-items:center;justify-content:space-between;padding:0 var(--sp-8);background:var(--bg-dark)}
+.navbar__brand{display:flex;align-items:center;gap:var(--sp-3);color:var(--text-inverse);font-size:var(--tx-sm);font-weight:500}
+.navbar__logo{height:28px;width:auto}
+.navbar__actions{display:flex;align-items:center;gap:var(--sp-3)}
+.navbar__btn{background:transparent;border:none;color:var(--text-inverse);cursor:pointer;display:flex;align-items:center;gap:var(--sp-2);font-size:var(--tx-sm);font-family:var(--font-sans);padding:var(--sp-2) var(--sp-3);border-radius:var(--r-sm);transition:background .15s}
+.navbar__btn:hover{background:var(--bg-dark-hover)}
+.navbar__avatar{width:36px;height:36px;border-radius:var(--r-full);object-fit:cover;cursor:pointer}
+/* NAVBAR LIGHT */
+.navbar--light{background:rgba(255,255,255,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--border);height:var(--nav-h-lg)}
+.navbar--light .navbar__brand{color:var(--text-primary)}
+.navbar--light .navbar__btn{color:var(--text-secondary)}
+.navbar--light .navbar__btn:hover{background:var(--bg-secondary)}
+/* SUB-NAV TABS */
+.subnav{background:var(--bg-card);border-bottom:1px solid var(--border);padding:0 var(--sp-6)}
+.subnav__list{display:flex;gap:0;list-style:none}
+.subnav__link{display:block;padding:var(--sp-3) var(--sp-4);font-size:var(--tx-sm);font-weight:500;color:var(--text-muted);background:transparent;border:none;border-bottom:2px solid transparent;cursor:pointer;text-decoration:none;transition:color .15s,border-color .15s;font-family:var(--font-sans);white-space:nowrap}
+.subnav__link:hover{color:var(--text-primary)}
+.subnav__item--active .subnav__link{color:var(--color-primary);border-bottom-color:var(--color-primary);font-weight:600}
+
+/* ── 9. BREADCRUMB ── */
+.breadcrumb{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--tx-sm);color:var(--text-muted);margin-bottom:var(--sp-6)}
+.breadcrumb__sep{color:var(--border)}
+.breadcrumb__active{color:var(--text-primary);font-weight:500}
+
+/* ── 10. CARDS ── */
+.card{background:var(--bg-card);border-radius:var(--r-md);border:1px solid var(--border);padding:var(--sp-6);box-shadow:var(--sh-xs);transition:box-shadow .2s,transform .2s}
+.card--hover:hover{box-shadow:var(--sh-md);transform:translateY(-1px)}
+.card--elevated{border:none;box-shadow:var(--sh-md)}
+.card--brand{border-left:4px solid var(--color-primary)}
+.card--flat{box-shadow:none}
+/* Quick-action card (workforce) */
+.quick-card{background:var(--bg-card);border-radius:var(--r-lg);border:1px solid var(--border);padding:var(--sp-5);display:flex;flex-direction:column;gap:var(--sp-4);cursor:pointer;transition:all .2s}
+.quick-card:hover{border-color:var(--color-primary);box-shadow:var(--sh-brand);transform:translateY(-1px)}
+.quick-card__icon{color:var(--text-muted);width:20px;height:20px}
+.quick-card__label{font-size:var(--tx-sm);font-weight:500;color:var(--text-primary)}
+/* Knowledge card */
+.know-card{background:var(--bg-card);border-radius:var(--r-xl);border:1px solid var(--border);padding:var(--sp-6);cursor:pointer;transition:all .2s}
+.know-card:hover{box-shadow:var(--sh-brand);border-color:var(--color-primary)}
+.know-card__stats{display:flex;gap:var(--sp-3);font-size:var(--tx-xs);color:var(--text-muted);margin-bottom:var(--sp-3)}
+.know-card__title{font-size:var(--tx-xl);font-weight:700;color:var(--text-primary);margin-bottom:var(--sp-2)}
+.know-card__desc{font-size:var(--tx-sm);color:var(--text-muted)}
+/* Support card */
+.sup-card{background:var(--bg-card);border-radius:var(--r-xl);border:1px solid var(--border);padding:var(--sp-6);cursor:pointer;transition:all .2s}
+.sup-card:hover{box-shadow:var(--sh-md);border-color:var(--color-primary)}
+.sup-card__icon{color:var(--color-primary);margin-bottom:var(--sp-3)}
+.sup-card__title{font-size:var(--tx-base);font-weight:600;color:var(--color-primary);margin-bottom:var(--sp-2)}
+.sup-card__desc{font-size:var(--tx-sm);color:var(--text-secondary)}
+
+/* ── 11. BOTÕES ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);font-family:var(--font-sans);font-size:var(--tx-sm);font-weight:600;line-height:1;border:1px solid transparent;border-radius:var(--r-xl);padding:var(--sp-2) var(--sp-4);cursor:pointer;text-decoration:none;transition:all .15s;white-space:nowrap}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn--primary{background:var(--color-primary);color:var(--color-primary-fg);border-color:var(--color-primary)}
+.btn--primary:hover{background:var(--color-primary-hover);border-color:var(--color-primary-hover)}
+.btn--outline{background:var(--bg-card);color:var(--text-primary);border-color:var(--border)}
+.btn--outline:hover{background:var(--bg-secondary);border-color:var(--n-300)}
+.btn--ghost{background:transparent;color:var(--text-secondary);border-color:transparent}
+.btn--ghost:hover{background:var(--bg-secondary);color:var(--text-primary)}
+.btn--danger{background:var(--danger);color:#fff;border-color:var(--danger)}
+.btn--danger:hover{background:var(--v4-700)}
+.btn--dark{background:var(--n-800);color:#fff;border-color:var(--n-800)}
+.btn--dark:hover{background:var(--n-900)}
+.btn--sm{font-size:var(--tx-xs);padding:6px 12px;border-radius:var(--r-lg)}
+.btn--lg{font-size:var(--tx-base);padding:12px 24px}
+.btn--icon{padding:var(--sp-2);border-radius:var(--r-md);min-width:36px;min-height:36px}
+.btn--full{width:100%;justify-content:center}
+
+/* ── 12. BADGES / STATUS ── */
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:var(--tx-xs);font-weight:600;padding:3px 10px;border-radius:var(--r-full);line-height:1.5}
+.badge--default{background:var(--bg-secondary);color:var(--text-secondary)}
+.badge--primary{background:var(--color-primary);color:#fff}
+.badge--brand-light{background:var(--color-primary-light);color:var(--color-primary)}
+.badge--success{background:#dcfce7;color:var(--success-text)}
+.badge--warning{background:var(--warning-bg);color:var(--warning-text)}
+.badge--danger{background:var(--danger-bg);color:var(--danger-text)}
+.badge--info{background:var(--info-bg);color:var(--info-text)}
+.badge--dark{background:var(--n-800);color:#fff}
+.badge--outline{background:transparent;border:1px solid var(--border);color:var(--text-secondary)}
+/* Status chip */
+.status-chip{display:inline-flex;align-items:center;gap:var(--sp-1);font-size:var(--tx-xs);font-weight:600;padding:4px 10px;border-radius:var(--r-full)}
+.status-chip::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.8}
+.status-chip--healthy{background:#dcfce7;color:#15803d}
+.status-chip--warning{background:var(--warning-bg);color:#a16207}
+.status-chip--critical{background:var(--danger-bg);color:var(--danger)}
+
+/* ── 13. TABS PILL ── */
+.tabs-pill{display:inline-flex;background:var(--bg-secondary);border-radius:var(--r-md);padding:4px;gap:2px}
+.tabs-pill__btn{font-family:var(--font-sans);font-size:var(--tx-sm);font-weight:500;padding:4px 12px;border:none;border-radius:var(--r-sm);cursor:pointer;color:var(--text-muted);background:transparent;transition:all .15s}
+.tabs-pill__btn--active{background:var(--bg-card);color:var(--text-primary);box-shadow:var(--sh-xs);font-weight:600}
+
+/* ── 14. FORMULÁRIOS ── */
+.form-group{display:flex;flex-direction:column;gap:var(--sp-2)}
+.label{font-size:var(--tx-sm);font-weight:500;color:var(--text-primary)}
+.label--upper{font-size:var(--tx-xs);font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted)}
+.input,.select,.textarea{font-family:var(--font-sans);font-size:var(--tx-sm);color:var(--text-primary);background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-md);padding:var(--sp-2) var(--sp-3);height:40px;width:100%;outline:none;transition:border-color .15s,box-shadow .15s}
+.input:focus,.select:focus,.textarea:focus{border-color:var(--color-primary);box-shadow:0 0 0 3px rgba(233,46,48,.12)}
+.input::placeholder{color:var(--text-muted)}
+.textarea{height:auto;min-height:80px;resize:vertical}
+.input-wrap{position:relative}
+.input-wrap .input{padding-left:40px}
+.input-wrap__icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);pointer-events:none}
+
+/* ── 15. TABELA ── */
+.table-wrap{background:var(--bg-card);border-radius:var(--r-md);border:1px solid var(--border);overflow:hidden}
+.table{width:100%;border-collapse:collapse}
+.table th{text-align:left;font-size:var(--tx-xs);font-weight:600;color:var(--text-muted);padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--border);background:var(--bg-page)}
+.table td{font-size:var(--tx-sm);color:var(--text-primary);padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--border-muted)}
+.table tbody tr:last-child td{border-bottom:none}
+.table tbody tr:hover{background:var(--bg-secondary)}
+
+/* ── 16. SECTION HEADER ── */
+.section-header{display:flex;align-items:center;gap:var(--sp-3);margin-bottom:var(--sp-6)}
+.section-title{font-size:var(--tx-xs);font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted)}
+
+/* ── 17. ALERTS ── */
+.alert{border-radius:var(--r-lg);padding:var(--sp-3) var(--sp-4);font-size:var(--tx-sm);display:flex;align-items:flex-start;gap:var(--sp-3)}
+.alert--info{background:var(--info-bg);color:var(--info-text)}
+.alert--warning{background:var(--warning-bg);color:var(--warning-text)}
+.alert--danger{background:var(--danger-bg);color:var(--danger-text)}
+.alert--success{background:var(--success-bg);color:var(--success-text)}
+.alert--pill{background:#fef9c3;color:#854d0e;border-radius:var(--r-full);padding:var(--sp-2) var(--sp-5);font-size:var(--tx-sm);font-weight:500;display:inline-flex;align-items:center;gap:var(--sp-2)}
+
+/* ── 18. HERO SECTION ── */
+.hero{padding:var(--sp-16) var(--sp-6);text-align:center;background:var(--grad-hero)}
+.hero__tag{display:inline-block;font-size:var(--tx-sm);font-weight:600;color:var(--color-primary);border:2px solid var(--color-primary);border-radius:var(--r-full);padding:var(--sp-2) var(--sp-6);letter-spacing:.05em;margin-bottom:var(--sp-6)}
+.hero__title{font-family:var(--font-hero);font-size:var(--tx-hero);line-height:1.05;color:var(--text-primary);margin-bottom:var(--sp-4)}
+.hero__title .accent{color:var(--color-primary)}
+.hero__desc{font-size:var(--tx-lg);color:var(--text-muted);max-width:600px;margin:0 auto var(--sp-8)}
+.hero__actions{display:flex;gap:var(--sp-3);justify-content:center;flex-wrap:wrap}
+
+/* ── 19. DARK PANEL ── */
+.dark-panel{background:var(--n-800);border-radius:var(--r-xl);padding:var(--sp-6);color:var(--text-inverse)}
+.dark-panel__header{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--tx-base);font-weight:700;margin-bottom:var(--sp-4)}
+.dark-panel__item{display:flex;align-items:flex-start;gap:var(--sp-3);padding:var(--sp-3) 0;border-top:1px solid rgba(255,255,255,.1)}
+.dark-panel__icon{color:var(--color-primary);flex-shrink:0}
+.dark-panel__text{font-size:var(--tx-sm);color:rgba(255,255,255,.85)}
+
+/* ── 20. FILTROS / CHIPS ── */
+.filter-bar{display:flex;gap:var(--sp-3);flex-wrap:wrap;margin-bottom:var(--sp-6)}
+.filter-chip{display:inline-flex;align-items:center;gap:var(--sp-2);font-size:var(--tx-sm);font-weight:500;color:var(--text-secondary);background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-md);padding:var(--sp-2) var(--sp-3);cursor:pointer;transition:all .15s;font-family:var(--font-sans)}
+.filter-chip:hover,.filter-chip--active{border-color:var(--color-primary);color:var(--color-primary)}
+.filter-chip--active{background:var(--color-primary-light)}
+
+/* ── 21. EMPTY STATE ── */
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:var(--sp-12) var(--sp-6);gap:var(--sp-3);color:var(--text-muted)}
+.empty__icon{font-size:32px;margin-bottom:var(--sp-2)}
+.empty__title{font-size:var(--tx-base);font-weight:600;color:var(--text-secondary)}
+.empty__desc{font-size:var(--tx-sm)}
+
+/* ── 22. AVATAR ── */
+.avatar{border-radius:var(--r-full);object-fit:cover;background:var(--bg-secondary)}
+.avatar--sm{width:28px;height:28px}
+.avatar--md{width:36px;height:36px}
+.avatar--lg{width:48px;height:48px}
+.avatar--xl{width:64px;height:64px}
+.avatar-group{display:flex}
+.avatar-group .avatar{border:2px solid var(--bg-card);margin-left:-8px}
+.avatar-group .avatar:first-child{margin-left:0}
+
+/* ── 23. PAGE FOOTER (MKT Lab) ── */
+.page-footer{border-top:1.25px solid rgba(229,229,229,.6);padding-top:var(--sp-6);margin-top:var(--sp-12)}
+.page-footer__text{font-size:var(--tx-xs);font-weight:400;color:var(--n-400)}
+
+/* ── 24. UTILITÁRIOS ── */
+.rounded-full{border-radius:var(--r-full)}.rounded-xl{border-radius:var(--r-xl)}
+.rounded-lg{border-radius:var(--r-lg)}.rounded-md{border-radius:var(--r-md)}
+.p-4{padding:var(--sp-4)}.p-6{padding:var(--sp-6)}
+.text-center{text-align:center}.text-left{text-align:left}
+.font-bold{font-weight:700}.font-semibold{font-weight:600}.font-medium{font-weight:500}
+.opacity-50{opacity:.5}.overflow-hidden{overflow:hidden}
+.cursor-pointer{cursor:pointer}.select-none{user-select:none}
+
+/* ── DESIGN SYSTEM DOC STYLES ── */
+.ds-header{background:var(--bg-dark);color:#fff;padding:20px 40px;display:flex;align-items:center;gap:12px;font-family:var(--font-sans)}
+.ds-body{padding:40px;font-family:var(--font-sans);max-width:1200px;margin:0 auto}
+.ds-section{margin-bottom:60px}
+.ds-new-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(233,46,48,.1);color:var(--color-primary);font-size:11px;font-weight:700;padding:3px 10px;border-radius:var(--r-full);letter-spacing:.04em;border:1px solid rgba(233,46,48,.2);vertical-align:middle;margin-left:8px}
+.ds-code-block{background:#171717;border-radius:12px;padding:24px;overflow:auto}
+.ds-code-block pre{font-family:monospace;font-size:12px;color:#e5e5e5;line-height:1.7;white-space:pre-wrap}
+.demo-shell{border:1px solid var(--border);border-radius:16px;overflow:hidden;height:420px;display:flex}
+.demo-shell .sidebar{border-right:1px solid var(--border)}
+</style>
+</head>
+<body>
+
+<!-- HEADER DO DESIGN SYSTEM -->
+<div class="ds-header">
+  <div style="background:var(--color-primary);width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:var(--font-hero);font-size:20px;color:#fff">V4</div>
+  <div>
+    <div style="font-weight:700;font-size:18px">V4 Company / MKT Lab — Design System <span style="font-size:12px;background:rgba(255,255,255,.15);padding:3px 10px;border-radius:99px;margin-left:4px;font-weight:500">v2.0</span></div>
+    <div style="font-size:12px;opacity:.6">Tokens, componentes e padrões visuais · workforce · suporte · base de conhecimento · hops · <strong>mktlab/home ✦ novo</strong></div>
+  </div>
+</div>
+
+<div class="ds-body">
+
+<!-- ══════════════════════════════════════════
+     🆕 APP SHELL — MKT LAB
+════════════════════════════════════════════ -->
+<section class="ds-section">
+<h2 class="h2" style="margin-bottom:8px">🖥️ App Shell — MKT Lab <span class="ds-new-badge">✦ NOVO</span></h2>
+<p class="t-muted t-sm" style="margin-bottom:24px">Layout raiz da aplicação: Sidebar 264px + TopBar 64px + Content Area. Extraído de <code>mktlab.app/home</code>.</p>
+
+<div class="demo-shell">
+  <!-- Sidebar -->
+  <div class="sidebar" style="position:relative">
+    <!-- Header / Org Switcher -->
+    <div class="sidebar__header">
+      <div class="org-switcher">
+        <div class="org-badge org-badge--brand" style="font-family:var(--font-hero);font-size:12px">V4</div>
+        <span class="org-name">V4 Company</span>
+        <span class="org-chevron" style="font-size:12px">⌄</span>
+      </div>
+    </div>
+    <!-- Nav -->
+    <div class="sidebar__nav" style="padding-top:8px">
+      <a href="#" class="nav-item nav-item--active">
+        <span class="nav-item__icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span>
+        <span class="nav-item__label">Início</span>
+      </a>
+      <a href="#" class="nav-item">
+        <span class="nav-item__icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="6" height="6" rx="1"/><path d="m3 17 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg></span>
+        <span class="nav-item__label">Tarefas</span>
+      </a>
+      <div class="nav-section-label" style="margin-top:8px">Database</div>
+      <a href="#" class="nav-item">
+        <span class="nav-item__icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg></span>
+        <span class="nav-item__label">Contatos</span>
+      </a>
+      <a href="#" class="nav-item">
+        <span class="nav-item__icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg></span>
+        <span class="nav-item__label">Empresas</span>
+      </a>
+      <div class="nav-section-label" style="margin-top:8px">Gestão de Vendas</div>
+      <a href="#" class="nav-item">
+        <span class="nav-item__icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg></span>
+        <span class="nav-item__label">Leads</span>
+      </a>
+      <a href="#" class="nav-item">
+        <span class="nav-item__icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg></span>
+        <span class="nav-item__label">Oportunidades</span>
+      </a>
+      <a href="#" class="nav-item">
+        <span class="nav-item__icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg></span>
+        <span class="nav-item__label">Contratos</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Main Area -->
+  <div class="main-area">
+    <!-- TopBar -->
+    <div class="topbar">
+      <div class="topbar__left">
+        <button class="topbar__collapse-btn">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg>
+        </button>
+      </div>
+      <div class="topbar__right">
+        <div class="avatar-initials">EB</div>
+      </div>
+    </div>
+
+    <!-- Content -->
+    <div class="main-content">
+      <div style="padding:0">
+        <div class="page-header">
+          <div class="page-header__greeting">Boa Tarde</div>
+          <div class="page-header__title">Eduardo Braga</div>
+          <div class="page-header__subtitle" style="font-size:13px">Bem-vindo ao MKT Lab. O que vamos construir hoje?</div>
+        </div>
+        <div style="font-size:var(--tx-sm);font-weight:600;color:var(--text-primary);margin-bottom:16px">Serviços</div>
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px">
+          <div class="service-card service-card--rose" style="padding:16px">
+            <div class="service-card__icon-wrap" style="width:36px;height:36px;margin-bottom:10px">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--rose-600)"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+            </div>
+            <div class="service-card__title" style="font-size:14px">Sales</div>
+          </div>
+          <div class="service-card service-card--blue" style="padding:16px">
+            <div class="service-card__icon-wrap" style="width:36px;height:36px;margin-bottom:10px">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--blue-600)"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <div class="service-card__title" style="font-size:14px">Workforce</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<p class="t-xs t-muted" style="margin-top:8px">↑ Demo interativa — navegação lateral e topbar funcionais</p>
+</section>
+
+<!-- ══════════════════════════════════════════
+     🆕 SIDEBAR — COMPONENTES ISOLADOS
+════════════════════════════════════════════ -->
+<section class="ds-section">
+<h2 class="h2" style="margin-bottom:8px">🗂️ Sidebar — Componentes <span class="ds-new-badge">✦ NOVO</span></h2>
+<p class="t-muted t-sm" style="margin-bottom:24px">Org Switcher, Nav Items e Section Labels extraídos de <code>mktlab.app/home</code></p>
+
+<div class="card" style="display:flex;flex-direction:column;gap:32px">
+  <!-- Org Switcher -->
+  <div>
+    <h5 class="h5" style="margin-bottom:16px">Org Switcher</h5>
+    <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap">
+      <div class="org-switcher" style="width:232px">
+        <div class="org-badge org-badge--brand" style="font-family:var(--font-hero);font-size:12px">V4</div>
+        <span class="org-name">V4 Company</span>
+        <span class="org-chevron" style="font-size:12px">⌄</span>
+      </div>
+      <div class="org-switcher" style="width:232px">
+        <div class="org-badge">MK</div>
+        <span class="org-name">MKT Lab Org</span>
+        <span class="org-chevron" style="font-size:12px">⌄</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Nav Items -->
+  <div>
+    <h5 class="h5" style="margin-bottom:16px">Nav Items</h5>
+    <div style="width:248px;display:flex;flex-direction:column;gap:2px;background:var(--neutral-bg-subtle-02);padding:8px;border-radius:12px">
+      <!-- Ativo -->
+      <div class="nav-item nav-item--active">
+        <span class="nav-item__icon" style="color:var(--color-primary)">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        </span>
+        <span class="nav-item__label">Início</span>
+        <span class="badge badge--default" style="font-size:10px;padding:2px 7px">Ativo</span>
+      </div>
+      <!-- Inativo -->
+      <div class="nav-item">
+        <span class="nav-item__icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="6" height="6" rx="1"/><path d="m3 17 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg>
+        </span>
+        <span class="nav-item__label">Tarefas</span>
+      </div>
+      <!-- Section Label -->
+      <div class="nav-section-label" style="margin-top:4px">Database</div>
+      <!-- Inativo -->
+      <div class="nav-item">
+        <span class="nav-item__icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+        </span>
+        <span class="nav-item__label">Leads</span>
+      </div>
+      <div class="nav-item">
+        <span class="nav-item__icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+        </span>
+        <span class="nav-item__label">Contratos</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Avatar Iniciais -->
+  <div>
+    <h5 class="h5" style="margin-bottom:16px">Avatar com Iniciais (TopBar)</h5>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <div class="avatar-initials avatar-initials--sm">EB</div>
+      <div class="avatar-initials">EB</div>
+      <div class="avatar-initials avatar-initials--lg">EB</div>
+      <div class="avatar-initials" style="background:var(--color-primary);color:#fff;border-color:var(--color-primary)">V4</div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     🆕 SERVICE CARDS
+════════════════════════════════════════════ -->
+<section class="ds-section">
+<h2 class="h2" style="margin-bottom:8px">🃏 Service Cards — MKT Lab Home <span class="ds-new-badge">✦ NOVO</span></h2>
+<p class="t-muted t-sm" style="margin-bottom:24px">4 variantes de cor por serviço. Grid <code>4 colunas / gap 20px</code>. Border-radius <code>16px</code>. Hover anima gap do link "Acessar →".</p>
+
+<div class="service-grid">
+
+  <!-- Sales / CRM — Rose -->
+  <div class="service-card service-card--rose">
+    <div class="service-card__icon-wrap">
+      <svg class="service-card__icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+    </div>
+    <div class="service-card__title">Sales (CRM)</div>
+    <div class="service-card__desc">Gerencie contatos, negócios e pipeline de vendas em um só lugar.</div>
+    <div class="service-card__features">
+      <div class="service-card__feature"><div class="service-card__dot"></div>Gestão de Contatos</div>
+      <div class="service-card__feature"><div class="service-card__dot"></div>Pipeline de Oportunidades</div>
+      <div class="service-card__feature"><div class="service-card__dot"></div>Contratos</div>
+    </div>
+    <button class="service-card__link">
+      Acessar
+      <svg class="service-card__link-icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+    </button>
+  </div>
+
+  <!-- Workforce — Blue -->
+  <div class="service-card service-card--blue">
+    <div class="service-card__icon-wrap">
+      <svg class="service-card__icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    </div>
+    <div class="service-card__title">Workforce</div>
+    <div class="service-card__desc">Plataforma de gestão de equipes, metas e performance.</div>
+    <div class="service-card__features">
+      <div class="service-card__feature"><div class="service-card__dot"></div>Gestão de Times</div>
+      <div class="service-card__feature"><div class="service-card__dot"></div>OKRs e Metas</div>
+      <div class="service-card__feature"><div class="service-card__dot"></div>Onboarding</div>
+    </div>
+    <button class="service-card__link">
+      Acessar
+      <svg class="service-card__link-icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+    </button>
+  </div>
+
+  <!-- HOps — Amber -->
+  <div class="service-card service-card--amber">
+    <div class="service-card__icon-wrap">
+      <svg class="service-card__icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/></svg>
+    </div>
+    <div class="service-card__title">HOps</div>
+    <div class="service-card__desc">Acompanhe a saúde operacional dos projetos e clientes.</div>
+    <div class="service-card__features">
+      <div class="service-card__feature"><div class="service-card__dot"></div>Saúde de Projetos</div>
+      <div class="service-card__feature"><div class="service-card__dot"></div>Dashboards V4</div>
+      <div class="service-card__feature"><div class="service-card__dot"></div>Relatórios</div>
+    </div>
+    <button class="service-card__link">
+      Acessar
+      <svg class="service-card__link-icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+    </button>
+  </div>
+
+  <!-- Finance — Emerald -->
+  <div class="service-card service-card--emerald">
+    <div class="service-card__icon-wrap">
+      <svg class="service-card__icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
+    </div>
+    <div class="service-card__title">Finance</div>
+    <div class="service-card__desc">Controle financeiro, faturas e receita recorrente.</div>
+    <div class="service-card__features">
+      <div class="service-card__feature"><div class="service-card__dot"></div>Receita Recorrente</div>
+      <div class="service-card__feature"><div class="service-card__dot"></div>Emissão de Cobranças</div>
+      <div class="service-card__feature"><div class="service-card__dot"></div>Relatório Financeiro</div>
+    </div>
+    <button class="service-card__link">
+      Acessar
+      <svg class="service-card__link-icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+    </button>
+  </div>
+</div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     🆕 PALETA DE SERVIÇOS
+════════════════════════════════════════════ -->
+<section class="ds-section">
+<h2 class="h2" style="margin-bottom:8px">🎨 Paleta de Cores <span class="ds-new-badge">✦ EXPANDIDA</span></h2>
+<p class="t-muted t-sm" style="margin-bottom:32px">Cor primária V4 Red + paleta expandida de serviços do MKT Lab</p>
+
+<h5 class="h5" style="margin-bottom:16px">Marca — V4 Red</h5>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:32px">
+  <div style="text-align:center"><div style="width:64px;height:64px;border-radius:8px;background:#fff6f6;border:1px solid #e5e5e5"></div><div style="font-size:10px;margin-top:4px;color:#737373">50</div><div style="font-size:9px;color:#a3a3a3">#fff6f6</div></div>
+  <div style="text-align:center"><div style="width:64px;height:64px;border-radius:8px;background:#ffc1c2"></div><div style="font-size:10px;margin-top:4px;color:#737373">200</div><div style="font-size:9px;color:#a3a3a3">#ffc1c2</div></div>
+  <div style="text-align:center"><div style="width:64px;height:64px;border-radius:8px;background:#ff6b6d"></div><div style="font-size:10px;margin-top:4px;color:#737373">400</div><div style="font-size:9px;color:#a3a3a3">#ff6b6d</div></div>
+  <div style="text-align:center;position:relative"><div style="width:64px;height:64px;border-radius:8px;background:#e92e30;box-shadow:0 4px 12px rgba(233,46,48,.4)"></div><div style="font-size:10px;margin-top:4px;color:#737373;font-weight:700">600 ★</div><div style="font-size:9px;color:#a3a3a3">#e92e30</div></div>
+  <div style="text-align:center"><div style="width:64px;height:64px;border-radius:8px;background:#c71c1e"></div><div style="font-size:10px;margin-top:4px;color:#737373">700</div><div style="font-size:9px;color:#a3a3a3">#c71c1e</div></div>
+  <div style="text-align:center"><div style="width:64px;height:64px;border-radius:8px;background:#a50e10"></div><div style="font-size:10px;margin-top:4px;color:#737373">800</div><div style="font-size:9px;color:#a3a3a3">#a50e10</div></div>
+</div>
+
+<h5 class="h5" style="margin-bottom:16px">Neutros</h5>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:32px">
+  <div style="text-align:center"><div style="width:56px;height:56px;border-radius:8px;background:#fafafa;border:1px solid #e5e5e5"></div><div style="font-size:10px;margin-top:4px;color:#737373">50</div></div>
+  <div style="text-align:center"><div style="width:56px;height:56px;border-radius:8px;background:#f5f5f5;border:1px solid #e5e5e5"></div><div style="font-size:10px;margin-top:4px;color:#737373">100</div></div>
+  <div style="text-align:center"><div style="width:56px;height:56px;border-radius:8px;background:#e5e5e5"></div><div style="font-size:10px;margin-top:4px;color:#737373">200</div></div>
+  <div style="text-align:center"><div style="width:56px;height:56px;border-radius:8px;background:#d4d4d4"></div><div style="font-size:10px;margin-top:4px;color:#737373">300</div></div>
+  <div style="text-align:center"><div style="width:56px;height:56px;border-radius:8px;background:#a3a3a3"></div><div style="font-size:10px;margin-top:4px;color:#737373">400</div></div>
+  <div style="text-align:center"><div style="width:56px;height:56px;border-radius:8px;background:#737373"></div><div style="font-size:10px;margin-top:4px;color:#737373">500</div></div>
+  <div style="text-align:center"><div style="width:56px;height:56px;border-radius:8px;background:#525252"></div><div style="font-size:10px;margin-top:4px;color:#737373">600</div></div>
+  <div style="text-align:center"><div style="width:56px;height:56px;border-radius:8px;background:#262626"></div><div style="font-size:10px;margin-top:4px;color:#737373">800</div></div>
+  <div style="text-align:center"><div style="width:56px;height:56px;border-radius:8px;background:#171717"></div><div style="font-size:10px;margin-top:4px;color:#737373">900</div></div>
+</div>
+
+<h5 class="h5" style="margin-bottom:16px">Paleta de Serviços — MKT Lab <span class="ds-new-badge">✦ NOVO</span></h5>
+<div style="display:flex;flex-direction:column;gap:16px;margin-bottom:32px">
+  <!-- Rose -->
+  <div style="display:flex;align-items:center;gap:12px">
+    <span style="font-size:12px;font-weight:600;color:var(--text-muted);width:90px">Sales · Rose</span>
+    <div style="display:flex;gap:6px">
+      <div style="text-align:center"><div style="width:48px;height:48px;border-radius:8px;background:#fff1f2;border:1px solid #e5e5e5"></div><div style="font-size:9px;margin-top:3px;color:#737373">50</div></div>
+      <div style="text-align:center"><div style="width:48px;height:48px;border-radius:8px;background:#fecdd3"></div><div style="font-size:9px;margin-top:3px;color:#737373">200</div></div>
+      <div style="text-align:center"><div style="width:48px;height:48px;border-radius:8px;background:#f43f5e"></div><div style="font-size:9px;margin-top:3px;color:#737373">500</div></div>
+      <div style="text-align:center"><div style="width:48px;height:48px;border-radius:8px;background:#e11d48"></div><div style="font-size:9px;margin-top:3px;color:#737373">600 ★</div></div>
+    </div>
+  </div>
+  <!-- Blue -->
+  <div style="display:flex;align-items:center;gap:12px">
+    <span style="font-size:12px;font-weight:600;color:var(--text-muted);width:90px">Workforce · Blue</span>
+    <div style="display:flex;gap:6px">
+      <div style="text-align:center"><div style="width:48px;height:48px;border-radius:8px;background:#eff6ff;border:1px solid #e5e5e5"></div><div style="font-size:9px;margin-top:3px;color:#737373">50</div></div>
+      <div style="text-align:center"><div style="width:48px;height:48px;border-radius:8px;background:#bfdbfe"></div><div style="font-size:9px;margin-top:3px;color:#737373">200</div></div>
+      <div style="text-align:center"><div style="width:48px;height:48px;border-radius:8px;background:#3b82f6"></div><div style="font-size:9px;margin-top:3px;color:#737373">500</div></div>
+      <div style="text-align:center"><div style="width:48px;height:48px;border-radius:8px;background:#2563eb"></div><div style="font-size:9px;margin-top:3px;color:#737373">600 ★</div></div>
+    </div>
+  </div>
+  <!-- Amber -->
+  <div style="display:flex;align-items:center;gap:12px">
+    <span style="font-size:12px;font-weight:600;color:var(--text-muted);width:90px">HOps · Amber</span>
+    <div style="display:flex;gap:6px">
+      <div style="text-align:center"><div style="width:48px;height:48px;border-radius:8px;background:#fffbeb;border:1px solid #e5e5e5"></div><div style="font-size:9px;margin-top:3px;color:#737373">50</div></div>
+      <div style="text-align:center"><div style="width:48px;height:48px;border-radius:8px;background:#fde68a"></div><div style="font-size:9px;margin-top:3px;color:#737373">200</div></div>
+      <div style="text-align:center"><div style="width:48px;height:48px;border-radius:8px;background:#f59e0b"></div><div style="font-size:9px;margin-top:3px;color:#737373">500</div></div>
+      <div style="text-align:center"><div style="width:48px;height:48px;border-radius:8px;background:#d97706"></div><div style="font-size:9px;margin-top:3px;color:#737373">600 ★</div></div>
+    </div>
+  </div>
+  <!-- Emerald -->
+  <div style="display:flex;align-items:center;gap:12px">
+    <span style="font-size:12px;font-weight:600;color:var(--text-muted);width:90px">Finance · Emerald</span>
+    <div style="display:flex;gap:6px">
+      <div style="text-align:center"><div style="width:48px;height:48px;border-radius:8px;background:#ecfdf5;border:1px solid #e5e5e5"></div><div style="font-size:9px;margin-top:3px;color:#737373">50</div></div>
+      <div style="text-align:center"><div style="width:48px;height:48px;border-radius:8px;background:#a7f3d0"></div><div style="font-size:9px;margin-top:3px;color:#737373">200</div></div>
+      <div style="text-align:center"><div style="width:48px;height:48px;border-radius:8px;background:#10b981"></div><div style="font-size:9px;margin-top:3px;color:#737373">500</div></div>
+      <div style="text-align:center"><div style="width:48px;height:48px;border-radius:8px;background:#059669"></div><div style="font-size:9px;margin-top:3px;color:#737373">600 ★</div></div>
+    </div>
+  </div>
+</div>
+
+<h5 class="h5" style="margin-bottom:16px">Status / Semântico</h5>
+<div style="display:flex;gap:12px;flex-wrap:wrap">
+  <div style="padding:12px 20px;background:#dcfce7;border-radius:8px;font-size:13px;font-weight:600;color:#166534">✓ Success #22c55e</div>
+  <div style="padding:12px 20px;background:#fef9c3;border-radius:8px;font-size:13px;font-weight:600;color:#ca8a04">⚠ Warning #eab308</div>
+  <div style="padding:12px 20px;background:#fff6f6;border-radius:8px;font-size:13px;font-weight:600;color:#c71c1e">✕ Danger #e92e30</div>
+  <div style="padding:12px 20px;background:#dbeafe;border-radius:8px;font-size:13px;font-weight:600;color:#1e40af">ℹ Info #2563eb</div>
+</div>
+</section>
+
+<!-- TIPOGRAFIA -->
+<section class="ds-section">
+<h2 class="h2" style="margin-bottom:8px">✏️ Tipografia <span class="ds-new-badge">✦ EXPANDIDA</span></h2>
+<p class="t-muted t-sm" style="margin-bottom:32px">Inter (interface) · Montserrat (display) · Bebas Neue (hero)</p>
+<div class="card" style="display:flex;flex-direction:column;gap:24px">
+  <div>
+    <span class="badge badge--default" style="margin-bottom:8px">Bebas Neue — Hero</span>
+    <div class="t-hero" style="font-size:56px;line-height:1.05">Encontre Respostas Para<br><span class="accent">Todas as Suas Dúvidas</span></div>
+  </div>
+  <div>
+    <span class="badge badge--default" style="margin-bottom:8px">Montserrat 800 — H1</span>
+    <h1 class="h1">Título Principal da Página</h1>
+  </div>
+  <div>
+    <span class="badge badge--default" style="margin-bottom:8px">Montserrat 700 — H2</span>
+    <h2 class="h2">Faça Você Mesmo</h2>
+  </div>
+  <div>
+    <span class="badge badge--default" style="margin-bottom:8px">Inter 600 — H3</span>
+    <h3 class="h3">Acessos Rápidos</h3>
+  </div>
+  <div>
+    <span class="badge badge--default" style="margin-bottom:8px">Inter 600 — H4</span>
+    <h4 class="h4">Coordenador Operacional</h4>
+  </div>
+  <div>
+    <span class="badge badge--default" style="margin-bottom:8px">Inter 600 Upper — H5 / Section Label</span>
+    <h5 class="h5">Ações Internas</h5>
+  </div>
+  <div>
+    <span class="badge badge--default" style="margin-bottom:8px">Inter 500 Upper 0.07em — Greeting <span class="ds-new-badge">✦ NOVO</span></span>
+    <div class="t-greeting">Boa Tarde</div>
+  </div>
+  <div>
+    <span class="badge badge--default" style="margin-bottom:8px">Inter 600 30px -0.75px — Page Title <span class="ds-new-badge">✦ NOVO</span></span>
+    <div class="t-page-title">Eduardo Emiliano de Araújo Braga</div>
+  </div>
+  <div>
+    <span class="badge badge--default" style="margin-bottom:8px">Inter 400 — Body</span>
+    <p>Documentação completa, guias e tutoriais para dominar os processos e ferramentas da V4 Company.</p>
+  </div>
+  <div>
+    <span class="badge badge--default" style="margin-bottom:8px">Inter 400 Small — Caption</span>
+    <p class="t-sm t-muted">Há 6 anos e 7 meses · eduardo.braga@v4company.com</p>
+  </div>
+</div>
+</section>
+
+<!-- BOTÕES -->
+<section class="ds-section">
+<h2 class="h2" style="margin-bottom:8px">🔘 Botões</h2>
+<p class="t-muted t-sm" style="margin-bottom:24px">Variantes e tamanhos</p>
+<div class="card" style="display:flex;flex-direction:column;gap:24px">
+  <div>
+    <h5 class="h5" style="margin-bottom:16px">Variantes</h5>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+      <button class="btn btn--primary">Sugerir Conteúdo</button>
+      <button class="btn btn--outline">Instalar App</button>
+      <button class="btn btn--ghost">Cancelar</button>
+      <button class="btn btn--danger">Excluir</button>
+      <button class="btn btn--dark">Novo Ticket</button>
+    </div>
+  </div>
+  <div>
+    <h5 class="h5" style="margin-bottom:16px">Tamanhos</h5>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+      <button class="btn btn--primary btn--sm">Pequeno</button>
+      <button class="btn btn--primary">Médio (padrão)</button>
+      <button class="btn btn--primary btn--lg">Grande</button>
+    </div>
+  </div>
+  <div>
+    <h5 class="h5" style="margin-bottom:16px">Com ícone</h5>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+      <button class="btn btn--primary">→ Explorar Artigos</button>
+      <button class="btn btn--outline">↓ Instalar App</button>
+      <button class="btn btn--ghost btn--icon">✕</button>
+    </div>
+  </div>
+  <div>
+    <h5 class="h5" style="margin-bottom:16px">Estado desabilitado</h5>
+    <button class="btn btn--primary" disabled>Desabilitado</button>
+  </div>
+</div>
+</section>
+
+<!-- BADGES -->
+<section class="ds-section">
+<h2 class="h2" style="margin-bottom:8px">🏷️ Badges & Status</h2>
+<p class="t-muted t-sm" style="margin-bottom:24px">Chips, tags e indicadores de estado</p>
+<div class="card" style="display:flex;flex-direction:column;gap:24px">
+  <div>
+    <h5 class="h5" style="margin-bottom:16px">Badges</h5>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <span class="badge badge--default">Default</span>
+      <span class="badge badge--primary">V4 Company Saman</span>
+      <span class="badge badge--brand-light">Mkt Lab</span>
+      <span class="badge badge--success">Ativo</span>
+      <span class="badge badge--warning">Em análise</span>
+      <span class="badge badge--danger">Inativo</span>
+      <span class="badge badge--info">Master</span>
+      <span class="badge badge--dark">Coordenador</span>
+      <span class="badge badge--outline">Outline</span>
+    </div>
+  </div>
+  <div>
+    <h5 class="h5" style="margin-bottom:16px">Status Chips (Saúde do Projeto — HOps)</h5>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <span class="status-chip status-chip--healthy">Saudável</span>
+      <span class="status-chip status-chip--warning">Em risco</span>
+      <span class="status-chip status-chip--critical">Crítico</span>
+    </div>
+  </div>
+  <div>
+    <h5 class="h5" style="margin-bottom:16px">Role / Cargo Chips</h5>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <span style="background:var(--bg-secondary);padding:4px 12px;border-radius:6px;font-size:12px;font-weight:500;color:var(--text-secondary);font-family:var(--font-sans)">Coordenador Operacional</span>
+      <span style="background:var(--bg-secondary);padding:4px 12px;border-radius:6px;font-size:12px;font-weight:500;color:var(--text-secondary);font-family:var(--font-sans)">Master</span>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- CARDS -->
+<section class="ds-section">
+<h2 class="h2" style="margin-bottom:8px">🃏 Cards — Plataformas Legacy</h2>
+<p class="t-muted t-sm" style="margin-bottom:24px">Variantes usadas em workforce, suporte, base de conhecimento e hops</p>
+<div style="display:flex;flex-direction:column;gap:24px">
+  <div>
+    <h5 class="h5" style="margin-bottom:16px">Card Base</h5>
+    <div class="grid-3">
+      <div class="card"><h4 class="h4" style="margin-bottom:8px">Card Padrão</h4><p class="t-sm t-muted">Fundo branco, border sutil, padding 24px, radius 8px.</p></div>
+      <div class="card card--brand"><h4 class="h4" style="margin-bottom:8px">Card com Accent</h4><p class="t-sm t-muted">Border-left vermelho V4 para destaque de informação.</p></div>
+      <div class="card card--elevated"><h4 class="h4" style="margin-bottom:8px">Card Elevado</h4><p class="t-sm t-muted">Shadow médio, sem border, para destaque visual.</p></div>
+    </div>
+  </div>
+  <div>
+    <h5 class="h5" style="margin-bottom:16px">Quick-Action Cards (Workforce)</h5>
+    <div class="grid-4">
+      <div class="quick-card"><div class="quick-card__icon">♻</div><div class="quick-card__label">Acesso à Staage</div></div>
+      <div class="quick-card"><div class="quick-card__icon">⚙</div><div class="quick-card__label">Processos e Sistemas</div></div>
+      <div class="quick-card"><div class="quick-card__icon">ℹ</div><div class="quick-card__label">Descrição do Cargo e OKRs</div></div>
+      <div class="quick-card"><div class="quick-card__icon">📅</div><div class="quick-card__label">Rotinas</div></div>
+    </div>
+  </div>
+  <div>
+    <h5 class="h5" style="margin-bottom:16px">Support Cards (Suporte Matriz)</h5>
+    <div class="grid-3">
+      <div class="sup-card"><div class="sup-card__icon">📄</div><div class="sup-card__title">Reemissão de Boletos</div><div class="sup-card__desc">Atualize a data de vencimento dos seus boletos de forma automática.</div></div>
+      <div class="sup-card"><div class="sup-card__icon">⚠</div><div class="sup-card__title">Protestar Cliente</div><div class="sup-card__desc">Orientações para protestar clientes inadimplentes.</div></div>
+      <div class="sup-card"><div class="sup-card__icon">🔑</div><div class="sup-card__title">Acessos às ferramentas</div><div class="sup-card__desc">Passo a passo para receber acesso ao V4 Pages, Make, Ekyte e Staage.</div></div>
+    </div>
+  </div>
+  <div>
+    <h5 class="h5" style="margin-bottom:16px">Knowledge Cards (Base de Conhecimento)</h5>
+    <div class="grid-2">
+      <div class="know-card"><div class="know-card__stats"><span>👁 2.4k</span><span>📄 36 artigos</span></div><div class="know-card__title">People, Performance & Partnership</div><div class="know-card__desc">Gestão de pessoas e parcerias</div></div>
+      <div class="know-card"><div class="know-card__stats"><span>👁 1.5k</span><span>📄 13 artigos</span></div><div class="know-card__title">Modelos</div><div class="know-card__desc">Templates e modelos de documentos</div></div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- NAVBARS -->
+<section class="ds-section">
+<h2 class="h2" style="margin-bottom:8px">🧭 Navbars & Top Bars</h2>
+<p class="t-muted t-sm" style="margin-bottom:24px">Topbar MKT Lab (nova), Navbar escura (workforce/hops) e clara (suporte/base)</p>
+<div style="display:flex;flex-direction:column;gap:16px">
+
+  <div>
+    <h5 class="h5" style="margin-bottom:12px">TopBar — MKT Lab App Shell <span class="ds-new-badge">✦ NOVO</span></h5>
+    <div style="background:var(--neutral-bg-subtle-02);display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:64px;border-radius:8px;border:1px solid var(--border)">
+      <div style="display:flex;align-items:center;gap:8px">
+        <button class="topbar__collapse-btn">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg>
+        </button>
+      </div>
+      <div class="avatar-initials">EB</div>
+    </div>
+  </div>
+
+  <div>
+    <h5 class="h5" style="margin-bottom:12px">Navbar Escura (workforce / hops)</h5>
+    <div style="background:#262626;display:flex;align-items:center;justify-content:space-between;padding:0 32px;height:56px;border-radius:8px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <button style="background:transparent;border:none;color:#fafafa;cursor:pointer;font-size:14px;font-family:var(--font-sans);display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:6px">☰ Menu</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="width:36px;height:36px;border-radius:50%;background:#e92e30;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:700">E</div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <h5 class="h5" style="margin-bottom:12px">Navbar Clara (suporte / base de conhecimento)</h5>
+    <div style="background:rgba(255,255,255,.95);display:flex;align-items:center;justify-content:space-between;padding:0 32px;height:64px;border-radius:8px;border:1px solid #e5e5e5">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="background:#e92e30;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:14px">V4</div>
+        <span style="font-weight:700;font-size:16px;color:#171717">Suporte Matriz</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:24px">
+        <a style="font-size:14px;color:#737373;text-decoration:none;font-family:var(--font-sans)">Como utilizar o app</a>
+        <a style="font-size:14px;color:#737373;text-decoration:none;font-family:var(--font-sans)">📖 Base de Conhecimento</a>
+        <div style="width:32px;height:32px;border-radius:50%;background:#e92e30;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700">E</div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <h5 class="h5" style="margin-bottom:12px">Sub-Nav / Tabs (Suporte Matriz)</h5>
+    <div style="background:#fff;border-bottom:1px solid #e5e5e5;padding:0 24px;border-radius:8px 8px 0 0;border:1px solid #e5e5e5">
+      <div style="display:flex">
+        <div style="padding:12px 16px;font-size:14px;font-weight:600;color:#e92e30;border-bottom:2px solid #e92e30;cursor:pointer;font-family:var(--font-sans)">Meus Tickets</div>
+        <div style="padding:12px 16px;font-size:14px;font-weight:500;color:#737373;border-bottom:2px solid transparent;cursor:pointer;font-family:var(--font-sans)">Ajuda Rápida</div>
+        <div style="padding:12px 16px;font-size:14px;font-weight:500;color:#737373;border-bottom:2px solid transparent;cursor:pointer;font-family:var(--font-sans)">Dashboards V4</div>
+        <div style="padding:12px 16px;font-size:14px;font-weight:500;color:#737373;border-bottom:2px solid transparent;cursor:pointer;font-family:var(--font-sans)">Faça Você Mesmo</div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- HERO -->
+<section class="ds-section">
+<h2 class="h2" style="margin-bottom:8px">🦸 Hero Section (Base de Conhecimento)</h2>
+<p class="t-muted t-sm" style="margin-bottom:24px">Padrão visual do hero com Bebas Neue + grid de fundo</p>
+<div style="background:#fff;border-radius:16px;overflow:hidden;border:1px solid #e5e5e5">
+  <div style="padding:64px 40px;text-align:center;background:linear-gradient(180deg,#fff,#fafafa);background-image:linear-gradient(rgba(229,229,229,.4) 1px,transparent 1px),linear-gradient(90deg,rgba(229,229,229,.4) 1px,transparent 1px);background-size:48px 48px;background-position:center">
+    <div style="background:#e92e30;width:80px;height:80px;border-radius:16px;margin:0 auto 24px;display:flex;align-items:center;justify-content:center;font-family:var(--font-hero);font-size:36px;color:#fff">V4</div>
+    <div style="display:inline-block;font-size:13px;font-weight:600;color:#e92e30;border:2px solid #e92e30;border-radius:9999px;padding:6px 24px;letter-spacing:.06em;margin-bottom:24px;font-family:var(--font-sans)">BASE DE CONHECIMENTO V4</div>
+    <div style="font-family:var(--font-hero);font-size:56px;line-height:1.05;color:#171717;margin-bottom:16px">ENCONTRE RESPOSTAS PARA<br><span style="color:#e92e30">TODAS AS SUAS DÚVIDAS</span></div>
+    <p style="font-size:16px;color:#737373;max-width:560px;margin:0 auto 32px;font-family:var(--font-sans)">Documentação completa, guias e tutoriais para dominar os processos e ferramentas da V4 Company.</p>
+    <div style="display:flex;gap:12px;justify-content:center">
+      <button class="btn btn--primary btn--lg">→ Explorar Artigos</button>
+      <button class="btn btn--outline btn--lg">Ver Categorias</button>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- FORMULÁRIOS -->
+<section class="ds-section">
+<h2 class="h2" style="margin-bottom:8px">📝 Formulários</h2>
+<p class="t-muted t-sm" style="margin-bottom:24px">Inputs, selects e filtros</p>
+<div class="card" style="display:flex;flex-direction:column;gap:24px">
+  <div class="grid-2">
+    <div class="form-group"><label class="label">Nome completo</label><input type="text" class="input" placeholder="Eduardo Emiliano de Araújo Braga"/></div>
+    <div class="form-group"><label class="label">E-mail</label><input type="email" class="input" placeholder="eduardo.braga@v4company.com"/></div>
+    <div class="form-group"><label class="label label--upper">Status do Projeto</label><select class="select"><option>Saudável</option><option>Em Risco</option><option>Crítico</option></select></div>
+    <div class="form-group"><label class="label">Observações</label><textarea class="textarea" placeholder="Adicione uma observação..."></textarea></div>
+  </div>
+  <div>
+    <label class="label" style="margin-bottom:8px;display:block">Busca com ícone</label>
+    <div class="input-wrap" style="max-width:400px"><span class="input-wrap__icon">🔍</span><input type="text" class="input" placeholder="Buscar na base de conhecimento..."/></div>
+  </div>
+</div>
+</section>
+
+<!-- TABELA -->
+<section class="ds-section">
+<h2 class="h2" style="margin-bottom:8px">📊 Tabela (HOps)</h2>
+<p class="t-muted t-sm" style="margin-bottom:24px">Listagem de projetos com status</p>
+<div>
+  <div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap">
+    <div class="tabs-pill">
+      <button class="tabs-pill__btn tabs-pill__btn--active">Ativos</button>
+      <button class="tabs-pill__btn">Inativos</button>
+    </div>
+    <button class="filter-chip">📅 Escolha uma data</button>
+    <button class="filter-chip filter-chip--active">≡ Filtrar por saúde</button>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Projeto</th><th>Jornada</th><th>Tier</th><th>Saúde</th><th>Responsável</th><th>Valor</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="font-weight:500">A.C. MARASCO ENSINO DE PRATICAS ESPORTIVAS</td>
+          <td><span class="t-muted t-sm">Ongoing</span></td>
+          <td><span class="badge badge--outline">Tiny</span></td>
+          <td><span class="status-chip status-chip--healthy">Saudável</span></td>
+          <td><div style="display:flex;align-items:center"><div class="avatar avatar--sm" style="background:#e92e30;display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px;font-weight:700">K</div><div class="avatar avatar--sm" style="background:#2563eb;display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px;font-weight:700;margin-left:-8px;border:2px solid #fff">V</div></div></td>
+          <td style="font-weight:500">R$ 5.506,00</td>
+        </tr>
+        <tr>
+          <td style="font-weight:500">ÁGIL METAL</td>
+          <td><span class="t-muted t-sm">Ongoing</span></td>
+          <td><span class="badge badge--outline">Tiny</span></td>
+          <td><span class="status-chip status-chip--warning">Em risco</span></td>
+          <td><div class="avatar avatar--sm" style="background:#737373;display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px;font-weight:700">F</div></td>
+          <td style="font-weight:500">R$ 1.497,00</td>
+        </tr>
+        <tr>
+          <td style="font-weight:500">EXEMPLO PROJETO CRÍTICO</td>
+          <td><span class="t-muted t-sm">Retainer</span></td>
+          <td><span class="badge badge--outline">Small</span></td>
+          <td><span class="status-chip status-chip--critical">Crítico</span></td>
+          <td><div class="avatar avatar--sm" style="background:#a50e10;display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px;font-weight:700">M</div></td>
+          <td style="font-weight:500">R$ 12.000,00</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</section>
+
+<!-- ALERTS -->
+<section class="ds-section">
+<h2 class="h2" style="margin-bottom:8px">⚠️ Alertas</h2>
+<p class="t-muted t-sm" style="margin-bottom:24px">Mensagens de feedback e avisos</p>
+<div class="card" style="display:flex;flex-direction:column;gap:12px">
+  <div class="alert alert--success">✓ Tudo certo por aqui! Nada mais pendente.</div>
+  <div class="alert alert--warning">⚠ Atenção: verifique os dados antes de prosseguir.</div>
+  <div class="alert alert--danger">✕ Erro ao processar a solicitação. Tente novamente em alguns instantes.</div>
+  <div class="alert alert--info">ℹ Nestas opções você não aciona o time de suporte da Matriz.</div>
+</div>
+</section>
+
+<!-- PERFIL E AVATARES -->
+<section class="ds-section">
+<h2 class="h2" style="margin-bottom:8px">👤 Perfil e Avatares</h2>
+<p class="t-muted t-sm" style="margin-bottom:24px">Card de perfil (Workforce) e avatar groups</p>
+<div class="card">
+  <div style="display:flex;align-items:flex-start;gap:20px;margin-bottom:24px">
+    <div style="width:64px;height:64px;border-radius:12px;background:#e92e30;display:flex;align-items:center;justify-content:center;font-family:var(--font-hero);font-size:28px;color:#fff;flex-shrink:0">V4</div>
+    <div style="flex:1">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px">
+        <h3 class="h3" style="margin:0">Eduardo Emiliano de Araújo Braga</h3>
+        <span class="badge badge--primary">V4 Company Saman &amp; Associados</span>
+      </div>
+      <p class="t-sm t-muted" style="margin-bottom:10px">eduardo.braga@v4company.com</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <span style="background:var(--bg-secondary);padding:4px 12px;border-radius:6px;font-size:12px;font-weight:500;color:var(--text-secondary)">Coordenador Operacional</span>
+        <span style="background:var(--bg-secondary);padding:4px 12px;border-radius:6px;font-size:12px;font-weight:500;color:var(--text-secondary)">Master</span>
+      </div>
+    </div>
+    <div style="text-align:right">
+      <span class="badge badge--success" style="margin-bottom:8px;display:block">Ativo</span>
+      <span class="t-xs t-muted">Há 6 anos e 7 meses</span>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px">
+    <span class="t-sm t-muted">Líder</span>
+    <span class="t-sm t-bold">Felipe Saman</span>
+  </div>
+</div>
+</section>
+
+<!-- DARK PANEL -->
+<section class="ds-section">
+<h2 class="h2" style="margin-bottom:8px">🌙 Painel Escuro (Sidebar)</h2>
+<p class="t-muted t-sm" style="margin-bottom:24px">Usado na Base de Conhecimento para artigos populares</p>
+<div style="max-width:380px">
+  <div class="dark-panel">
+    <div class="dark-panel__header">📈 Artigos Populares</div>
+    <div class="dark-panel__item"><span class="dark-panel__icon">📄</span><div><div class="dark-panel__text">Auditoria de Contas de Tráfego (Plano 0% Erro)</div><div style="display:flex;gap:8px;margin-top:6px"><span class="badge badge--dark" style="font-size:10px">595 views</span><span class="badge badge--danger" style="font-size:10px">Artifacts</span></div></div></div>
+    <div class="dark-panel__item"><span class="dark-panel__icon">📄</span><div><div class="dark-panel__text">Criação de POP (Procedimento Operacional...)</div><div style="display:flex;gap:8px;margin-top:6px"><span class="badge badge--dark" style="font-size:10px">297 views</span><span class="badge badge--danger" style="font-size:10px">Operações</span></div></div></div>
+  </div>
+</div>
+</section>
+
+<!-- EMPTY STATE -->
+<section class="ds-section">
+<h2 class="h2" style="margin-bottom:8px">💤 Empty State</h2>
+<p class="t-muted t-sm" style="margin-bottom:24px">Estado vazio de listas e painéis</p>
+<div class="card"><div class="empty"><div class="empty__icon">✓</div><div class="empty__title">Tudo certo por aqui!</div><div class="empty__desc">Nada mais pendente por aqui.</div></div></div>
+</section>
+
+<!-- TOKENS CSS -->
+<section class="ds-section">
+<h2 class="h2" style="margin-bottom:8px">🔧 Referência de Tokens CSS <span class="ds-new-badge">✦ EXPANDIDA</span></h2>
+<p class="t-muted t-sm" style="margin-bottom:24px">Copie e use como base no seu <code>:root</code></p>
+<div class="ds-code-block">
+<pre>:root {
+  /* ── MARCA ── */
+  --color-primary:       #e92e30;
+  --color-primary-hover: #c71c1e;
+  --color-primary-light: #ffecec;
+  --color-primary-fg:    #ffffff;
+
+  /* ── TOKENS SEMÂNTICOS NEUTROS (MKT Lab) ── */
+  --neutral-pure-white:             #ffffff;
+  --neutral-bg-subtle-01:           #ffffff;   /* Content area */
+  --neutral-bg-subtle-02:           #f5f5f5;   /* Sidebar / TopBar */
+  --neutral-bg-subtle-enable:       #e5e5e5;   /* Nav item ativo */
+  --neutral-bg-subtle-hover:        #d4d4d4;
+  --neutral-bg-subtle-pressed:      #a3a3a3;
+  --neutral-fg-high-contrast:       #171717;
+  --neutral-fg-low-contrast:        #525252;
+  --neutral-fg-disable:             #737373;
+  --neutral-icon-high-contrast:     #171717;
+  --neutral-icon-low-contrast:      #525252;
+  --neutral-border-subtle-enable:   #e5e5e5;
+  --neutral-border-subtle-hover:    #d4d4d4;
+
+  /* ── PALETA DE SERVIÇOS (MKT Lab) ── */
+  /* Sales · Rose  */  --rose-50:#fff1f2;   --rose-200:#fecdd3;   --rose-500:#f43f5e;   --rose-600:#e11d48;
+  /* Workforce · Blue */ --blue-50:#eff6ff; --blue-200:#bfdbfe;   --blue-500:#3b82f6;   --blue-600:#2563eb;
+  /* HOps · Amber  */  --amber-50:#fffbeb;  --amber-200:#fde68a;  --amber-500:#f59e0b;  --amber-600:#d97706;
+  /* Finance · Emerald */ --emerald-50:#ecfdf5; --emerald-200:#a7f3d0; --emerald-500:#10b981; --emerald-600:#059669;
+
+  /* ── BACKGROUNDS ── */
+  --bg-page:      #fafafa;
+  --bg-card:      #ffffff;
+  --bg-secondary: #f5f5f5;
+  --bg-dark:      #262626;
+
+  /* ── TEXTO ── */
+  --text-primary:   #171717;
+  --text-secondary: #525252;
+  --text-muted:     #737373;
+  --text-inverse:   #ffffff;
+
+  /* ── BORDA ── */
+  --border:       #e5e5e5;
+  --border-muted: #f5f5f5;
+
+  /* ── RAIOS ── */
+  --r-xs:4px; --r-sm:6px; --r-md:8px;
+  --r-lg:10px; --r-xl:12px; --r-2xl:16px; --r-full:9999px;
+
+  /* ── SOMBRAS ── */
+  --sh-xs:      0 1px 2px rgba(0,0,0,.05);
+  --sh-sm:      0 2px 8px -2px rgba(0,0,0,.08);
+  --sh-md:      0 4px 12px -2px rgba(0,0,0,.12);
+  --sh-lg:      0 8px 24px -4px rgba(0,0,0,.15);
+  --sh-brand:   0 8px 24px -4px rgba(233,46,48,.15);
+  --sh-card-hover: 0 4px 16px rgba(0,0,0,.05);
+
+  /* ── FONTES ── */
+  --font-sans:    'Inter', system-ui, sans-serif;
+  --font-display: 'Montserrat', system-ui, sans-serif;
+  --font-hero:    'Bebas Neue', sans-serif;
+
+  /* ── STATUS ── */
+  --success:#22c55e; --success-bg:#f0fdf4; --success-text:#166534;
+  --warning:#eab308; --warning-bg:#fef9c3; --warning-text:#ca8a04;
+  --danger:#e92e30;  --danger-bg:#fff6f6;  --danger-text:#c71c1e;
+  --info:#2563eb;    --info-bg:#dbeafe;    --info-text:#1e40af;
+
+  /* ── LAYOUT ── */
+  --nav-h:        56px;
+  --nav-h-lg:     64px;
+  --sidebar-w:    264px;   /* ← novo */
+  --content-max-w:1152px;  /* ← novo */
+  --max-w:        1200px;
+  --pad:          24px;
+}</pre>
+</div>
+</section>
+
+<!-- FOOTER -->
+<div style="border-top:1px solid #e5e5e5;padding:32px 0;text-align:center;color:#737373;font-family:var(--font-sans);font-size:13px">
+  <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:8px">
+    <div style="background:#e92e30;width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:var(--font-hero);font-size:14px;color:#fff">V4</div>
+    <span style="font-weight:600;color:#171717">V4 Company / MKT Lab — Design System v2.0</span>
+  </div>
+  <div>workforce · suporte · base de conhecimento · hops · <strong>mktlab/home</strong></div>
+  <div style="margin-top:8px;font-size:11px;opacity:.6">✦ Novos em v2: App Shell · Sidebar · Nav Items · Org Switcher · Service Cards · Paleta de Serviços · Semantic Tokens</div>
+</div>
+
+</div><!-- /ds-body -->
+</body>
+</html>

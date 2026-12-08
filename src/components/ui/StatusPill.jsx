@@ -11,27 +11,31 @@ const STATUS_LABELS = {
   inactive: "Inativa",
 };
 
-const STATUS_TONES = {
-  success: "success",
-  succeeded: "success",
-  ok: "success",
-  error: "danger",
-  failed: "danger",
-  failure: "danger",
-  running: "info",
+const STATUS_CHIP_VARIANTS = {
+  success: "healthy",
+  succeeded: "healthy",
+  ok: "healthy",
+  active: "healthy",
+  error: "critical",
+  failed: "critical",
+  failure: "critical",
   waiting: "warning",
-  active: "success",
-  inactive: "default",
+  running: "info",
+  inactive: "neutral",
 };
 
 /**
  * @module StatusPill
- * @description Badge semântico e consistente para status técnicos.
+ * @description Status Chip oficial V4 HOps com indicador colorido e alto contraste.
  */
 export function StatusPill({ status, label }) {
   const key = String(status || "default").toLowerCase();
-  const tone = STATUS_TONES[key] || "default";
-  return <span className={`badge badge--${tone}`}>{label || STATUS_LABELS[key] || status || "—"}</span>;
+  const variant = STATUS_CHIP_VARIANTS[key] || "neutral";
+  return (
+    <span className={`status-chip status-chip--${variant}`}>
+      {label || STATUS_LABELS[key] || status || "—"}
+    </span>
+  );
 }
 
 export default StatusPill;

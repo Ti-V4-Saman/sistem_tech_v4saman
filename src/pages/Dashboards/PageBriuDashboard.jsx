@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import Chart from 'chart.js/auto';
+import { setSafeHtml } from '../../utils/safeHtml';
 import './briuDashboard.css';
 
 export default function PageBriuDashboard() {
@@ -306,15 +307,21 @@ export default function PageBriuDashboard() {
         // Popula Executores
         const execSel = $('#selectExecutor');
         const prevExec = state.executor;
-        execSel.innerHTML = `<option value="all">Todos os Executores</option>` +
-          meta.executors.map((e) => `<option value="${esc(e.value)}">${esc(cleanName(e.label))} (${e.count})</option>`).join('');
+        setSafeHtml(
+          execSel,
+          `<option value="all">Todos os Executores</option>` +
+            meta.executors.map((e) => `<option value="${esc(e.value)}">${esc(cleanName(e.label))} (${e.count})</option>`).join('')
+        );
         execSel.value = prevExec;
 
         // Popula Urgência
         const prioSel = $('#selectPriority');
         const prevPrio = state.priority;
-        prioSel.innerHTML = `<option value="all">Todas as Urgências</option>` +
-          meta.priorities.map((p) => `<option value="${p.value}">${esc(p.label)} (${p.count})</option>`).join('');
+        setSafeHtml(
+          prioSel,
+          `<option value="all">Todas as Urgências</option>` +
+            meta.priorities.map((p) => `<option value="${p.value}">${esc(p.label)} (${p.count})</option>`).join('')
+        );
         prioSel.value = prevPrio;
 
         // Workspaces
@@ -375,7 +382,7 @@ export default function PageBriuDashboard() {
           .join('');
       }
 
-      listEl.innerHTML = html;
+      setSafeHtml(listEl, html);
 
       listEl.querySelectorAll('.dropdown-option').forEach((opt) => {
         opt.addEventListener('click', () => {
@@ -519,10 +526,10 @@ export default function PageBriuDashboard() {
       if (!container || !strip) return;
 
       if (chips.length > 0) {
-        container.innerHTML = chips.join('');
+        setSafeHtml(container, chips.join(''));
         strip.style.display = 'flex';
       } else {
-        container.innerHTML = '';
+        container.replaceChildren();
         strip.style.display = 'none';
       }
     }
@@ -613,28 +620,31 @@ export default function PageBriuDashboard() {
           title: 'Tempo Médio de Execução',
           value: `${fmtDec(k.avgLeadTimeDays, 1)}<small>dias</small>`,
           sub: `Lead time médio · <b>${fmtDec(k.avgLeadTimeHours, 0)} horas</b>`,
-          color: '#8b5cf6',
+          color: 'var(--blue-500, #3b82f6)',
         },
         {
           title: 'Horas Apontadas',
           value: `${fmtNum(Math.round(k.totalHours))}<small>h</small>`,
           sub: `<b>${fmtNum(k.urgentTicketsCount)}</b> urgentes · <b>${fmtNum(k.highPriorityCount)}</b> alta`,
-          color: '#06b6d4',
+          color: 'var(--emerald-500, #10b981)',
         },
       ];
 
       const kpisSection = $('#kpisSection');
       if (kpisSection) {
-        kpisSection.innerHTML = cards
-          .map(
-            (c) => `
+        setSafeHtml(
+          kpisSection,
+          cards
+            .map(
+              (c) => `
             <div class="kpi-card" style="--kpi-color: ${c.color}">
               <div class="kpi-title"><i style="background:${c.color}"></i>${c.title}</div>
               <div class="kpi-value">${c.value}</div>
               <div class="kpi-sub">${c.sub}</div>
             </div>`
-          )
-          .join('');
+            )
+            .join('')
+        );
       }
 
       const activeResult = $('#activeResultCount');
@@ -818,7 +828,9 @@ export default function PageBriuDashboard() {
 
       const slaLegend = $('#slaLegendList');
       if (slaLegend) {
-        slaLegend.innerHTML = `
+        setSafeHtml(
+          slaLegend,
+          `
           <div class="legend-item-row" data-sla="NO_PRAZO">
             <div class="legend-item-label"><i style="background:#22c55e"></i>No Prazo</div>
             <div class="legend-item-value">${fmtNum(onTime)} <span style="font-size:11px;color:var(--text-dim)">(${total > 0 ? ((onTime / total) * 100).toFixed(0) : 0}%)</span></div>
@@ -831,7 +843,8 @@ export default function PageBriuDashboard() {
             <div class="legend-item-label"><i style="background:#737373"></i>Sem Prazo Definido</div>
             <div class="legend-item-value">${fmtNum(noDue)} <span style="font-size:11px;color:var(--text-dim)">(${total > 0 ? ((noDue / total) * 100).toFixed(0) : 0}%)</span></div>
           </div>
-        `;
+        `
+        );
 
         slaLegend.querySelectorAll('.legend-item-row').forEach((row) => {
           row.addEventListener('click', () => {
@@ -849,23 +862,25 @@ export default function PageBriuDashboard() {
       const container = $('#executorsRankingList');
       if (!container) return;
       if (!list.length) {
-        container.innerHTML = `<div class="empty-state-notice">Nenhum ticket encontrado para os filtros atuais</div>`;
+        setSafeHtml(container, `<div class="empty-state-notice">Nenhum ticket encontrado para os filtros atuais</div>`);
         return;
       }
 
-      container.innerHTML = list
-        .map((item) => {
-          const isSelected = state.executor === item.executor;
-          const total = Number(item.total_tickets || 0);
-          const ok = Number(item.no_prazo || 0);
-          const late = Number(item.total_atrasados || 0);
-          const none = Math.max(0, total - ok - late);
+      setSafeHtml(
+        container,
+        list
+          .map((item) => {
+            const isSelected = state.executor === item.executor;
+            const total = Number(item.total_tickets || 0);
+            const ok = Number(item.no_prazo || 0);
+            const late = Number(item.total_atrasados || 0);
+            const none = Math.max(0, total - ok - late);
 
-          const okPct = total > 0 ? (ok / total) * 100 : 0;
-          const latePct = total > 0 ? (late / total) * 100 : 0;
-          const nonePct = total > 0 ? (none / total) * 100 : 0;
+            const okPct = total > 0 ? (ok / total) * 100 : 0;
+            const latePct = total > 0 ? (late / total) * 100 : 0;
+            const nonePct = total > 0 ? (none / total) * 100 : 0;
 
-          return `
+            return `
           <div class="rank-row-item ${isSelected ? 'selected' : ''}" data-executor="${esc(item.executor)}">
             <div class="rank-avatar">${getInitials(item.executor)}</div>
             <div class="rank-item-info">
@@ -890,8 +905,9 @@ export default function PageBriuDashboard() {
               </div>
             </div>
           </div>`;
-        })
-        .join('');
+          })
+          .join('')
+      );
 
       container.querySelectorAll('.rank-row-item').forEach((row) => {
         row.addEventListener('click', () => {
@@ -908,23 +924,25 @@ export default function PageBriuDashboard() {
       const container = $('#prioritiesRankingList');
       if (!container) return;
       if (!list.length) {
-        container.innerHTML = `<div class="empty-state-notice">Nenhum ticket encontrado para os filtros atuais</div>`;
+        setSafeHtml(container, `<div class="empty-state-notice">Nenhum ticket encontrado para os filtros atuais</div>`);
         return;
       }
 
-      container.innerHTML = list
-        .map((item) => {
-          const isSelected = String(state.priority) === String(item.priority);
-          const total = Number(item.total || 0);
-          const ok = Number(item.no_prazo || 0);
-          const late = Number(item.atrasados || 0);
-          const none = Math.max(0, total - ok - late);
+      setSafeHtml(
+        container,
+        list
+          .map((item) => {
+            const isSelected = String(state.priority) === String(item.priority);
+            const total = Number(item.total || 0);
+            const ok = Number(item.no_prazo || 0);
+            const late = Number(item.atrasados || 0);
+            const none = Math.max(0, total - ok - late);
 
-          const okPct = total > 0 ? (ok / total) * 100 : 0;
-          const latePct = total > 0 ? (late / total) * 100 : 0;
-          const nonePct = total > 0 ? (none / total) * 100 : 0;
+            const okPct = total > 0 ? (ok / total) * 100 : 0;
+            const latePct = total > 0 ? (late / total) * 100 : 0;
+            const nonePct = total > 0 ? (none / total) * 100 : 0;
 
-          return `
+            return `
           <div class="rank-row-item ${isSelected ? 'selected' : ''}" data-prio="${item.priority}">
             <div class="rank-item-info">
               <div class="rank-item-header">
@@ -948,8 +966,9 @@ export default function PageBriuDashboard() {
               </div>
             </div>
           </div>`;
-        })
-        .join('');
+          })
+          .join('')
+      );
 
       container.querySelectorAll('.rank-row-item').forEach((row) => {
         row.addEventListener('click', () => {
@@ -966,7 +985,7 @@ export default function PageBriuDashboard() {
       const container = $('#stagesFunnelContainer');
       if (!container) return;
       const phases = ['Triagem', 'Análise', 'Planejar', 'Produção', 'Entrega'];
-      const colors = ['#737373', 'var(--color-primary, #e92e30)', '#f59e0b', '#8b5cf6', '#22c55e'];
+      const colors = ['var(--n-500, #737373)', 'var(--color-primary, #e92e30)', 'var(--amber-500, #f59e0b)', 'var(--blue-500, #3b82f6)', 'var(--emerald-500, #10b981)'];
 
       const bMap = {};
       bottlenecks.forEach((b) => (bMap[b.phase_name] = b));
@@ -979,17 +998,19 @@ export default function PageBriuDashboard() {
         1
       );
 
-      container.innerHTML = phases
-        .map((p, idx) => {
-          const b = bMap[p] || {};
-          const t = tMap[p] || {};
-          const n = Number(b.tickets_na_etapa || t.total || 0);
-          const widthPct = Math.max(6, (n / maxCount) * 100);
-          const avgDays = b.avg_days_in_phase !== undefined ? `${fmtDec(b.avg_days_in_phase, 1)}d` : '—';
-          const openCount = Number(t.total_ativos || 0);
-          const isSelected = state.phase === p;
+      setSafeHtml(
+        container,
+        phases
+          .map((p, idx) => {
+            const b = bMap[p] || {};
+            const t = tMap[p] || {};
+            const n = Number(b.tickets_na_etapa || t.total || 0);
+            const widthPct = Math.max(6, (n / maxCount) * 100);
+            const avgDays = b.avg_days_in_phase !== undefined ? `${fmtDec(b.avg_days_in_phase, 1)}d` : '—';
+            const openCount = Number(t.total_ativos || 0);
+            const isSelected = state.phase === p;
 
-          return `
+            return `
           <div class="funnel-stage-row ${isSelected ? 'selected' : ''}" data-stage="${p}">
             <span class="funnel-stage-name">${p}</span>
             <div class="funnel-track">
@@ -1008,8 +1029,9 @@ export default function PageBriuDashboard() {
               </div>
             </div>
           </div>`;
-        })
-        .join('');
+          })
+          .join('')
+      );
 
       container.querySelectorAll('.funnel-stage-row').forEach((row) => {
         row.addEventListener('click', () => {
@@ -1025,21 +1047,23 @@ export default function PageBriuDashboard() {
       const container = $('#workspacesRankingList');
       if (!container) return;
       if (!list.length) {
-        container.innerHTML = `<div class="empty-state-notice">Nenhum workspace encontrado</div>`;
+        setSafeHtml(container, `<div class="empty-state-notice">Nenhum workspace encontrado</div>`);
         return;
       }
 
-      container.innerHTML = list
-        .map((w) => {
-          const isSelected = state.workspace === w.workspace;
-          const total = Number(w.total || 0);
-          const late = Number(w.atrasados || 0);
-          const ok = Number(w.no_prazo || 0);
-          const okPct = total > 0 ? (ok / total) * 100 : 0;
-          const latePct = total > 0 ? (late / total) * 100 : 0;
-          const nonePct = Math.max(0, 100 - okPct - latePct);
+      setSafeHtml(
+        container,
+        list
+          .map((w) => {
+            const isSelected = state.workspace === w.workspace;
+            const total = Number(w.total || 0);
+            const late = Number(w.atrasados || 0);
+            const ok = Number(w.no_prazo || 0);
+            const okPct = total > 0 ? (ok / total) * 100 : 0;
+            const latePct = total > 0 ? (late / total) * 100 : 0;
+            const nonePct = Math.max(0, 100 - okPct - latePct);
 
-          return `
+            return `
           <div class="rank-row-item ${isSelected ? 'selected' : ''}" data-ws="${esc(w.workspace)}">
             <div class="rank-item-info">
               <div class="rank-item-header">
@@ -1063,8 +1087,9 @@ export default function PageBriuDashboard() {
               </div>
             </div>
           </div>`;
-        })
-        .join('');
+          })
+          .join('')
+      );
 
       container.querySelectorAll('.rank-row-item').forEach((row) => {
         row.addEventListener('click', () => {
@@ -1103,38 +1128,40 @@ export default function PageBriuDashboard() {
 
       const rows = data.items || [];
       if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="10"><div class="empty-state-notice">Nenhum chamado corresponde aos filtros selecionados</div></td></tr>`;
+        setSafeHtml(tbody, `<tr><td colspan="10"><div class="empty-state-notice">Nenhum chamado corresponde aos filtros selecionados</div></td></tr>`);
         return;
       }
 
-      tbody.innerHTML = rows
-        .map((t) => {
-          const delay = Number(t.delay_minutes || 0);
-          const isOpen = Number(t.status) === 1 || Number(t.status) === 2;
+      setSafeHtml(
+        tbody,
+        rows
+          .map((t) => {
+            const delay = Number(t.delay_minutes || 0);
+            const isOpen = Number(t.status) === 1 || Number(t.status) === 2;
 
-          let slaBadge = `<span class="pill-tag sla-none">Sem Prazo</span>`;
-          if (t.expect_due_date) {
-            if (t.is_overdue) {
-              slaBadge = `<span class="pill-tag sla-late">⚠️ Atrasado (+${fmtDuration(delay)})</span>`;
-            } else {
-              slaBadge = `<span class="pill-tag sla-ok">✓ No Prazo</span>`;
+            let slaBadge = `<span class="pill-tag sla-none">Sem Prazo</span>`;
+            if (t.expect_due_date) {
+              if (t.is_overdue) {
+                slaBadge = `<span class="pill-tag sla-late">⚠️ Atrasado (+${fmtDuration(delay)})</span>`;
+              } else {
+                slaBadge = `<span class="pill-tag sla-ok">✓ No Prazo</span>`;
+              }
             }
-          }
 
-          let prioClass = 'prio-low';
-          if (t.priority === 400) prioClass = 'prio-urgent';
-          else if (t.priority === 300) prioClass = 'prio-high';
-          else if (t.priority === 200) prioClass = 'prio-medium';
+            let prioClass = 'prio-low';
+            if (t.priority === 400) prioClass = 'prio-urgent';
+            else if (t.priority === 300) prioClass = 'prio-high';
+            else if (t.priority === 200) prioClass = 'prio-medium';
 
-          const prioBadge = `<span class="pill-tag ${prioClass}">${esc(t.priority_label || 'Normal')}</span>`;
-          const stageBadge = `<span class="pill-tag stage">${esc(t.phase || 'Sem Etapa')}</span>`;
+            const prioBadge = `<span class="pill-tag ${prioClass}">${esc(t.priority_label || 'Normal')}</span>`;
+            const stageBadge = `<span class="pill-tag stage">${esc(t.phase || 'Sem Etapa')}</span>`;
 
-          let statusBadge = `<span class="pill-tag status-canceled">Cancelado</span>`;
-          if (t.status === 1) statusBadge = `<span class="pill-tag status-open">● Em Atendimento</span>`;
-          else if (t.status === 2) statusBadge = `<span class="pill-tag status-open">⏳ Aguardando</span>`;
-          else if (t.status === 3) statusBadge = `<span class="pill-tag status-resolved">✓ Resolvido</span>`;
+            let statusBadge = `<span class="pill-tag status-canceled">Cancelado</span>`;
+            if (t.status === 1) statusBadge = `<span class="pill-tag status-open">● Em Atendimento</span>`;
+            else if (t.status === 2) statusBadge = `<span class="pill-tag status-open">⏳ Aguardando</span>`;
+            else if (t.status === 3) statusBadge = `<span class="pill-tag status-resolved">✓ Resolvido</span>`;
 
-          return `
+            return `
           <tr data-ticket-id="${t.id}">
             <td class="table-cell-id">#${t.id}</td>
             <td>
@@ -1166,8 +1193,9 @@ export default function PageBriuDashboard() {
               <div class="table-cell-sub">${isOpen ? 'em aberto' : fmtHours(t.time_tracked_sum || t.actual_time || 0) + ' apont.'}</div>
             </td>
           </tr>`;
-        })
-        .join('');
+          })
+          .join('')
+      );
 
       tbody.querySelectorAll('tr[data-ticket-id]').forEach((row) => {
         row.addEventListener('click', () => {
@@ -1193,11 +1221,14 @@ export default function PageBriuDashboard() {
       const body = $('#ticketDrawerBody');
       if (!body) return;
 
-      body.innerHTML = `
+      setSafeHtml(
+        body,
+        `
         <div style="padding:40px;text-align:center;color:var(--text-dim)">
           <div class="sync-icon spin" style="font-size:24px;margin-bottom:10px">↻</div>
-          Carregando detalhes do chamado #${id}...
-        </div>`;
+          Carregando detalhes do chamado #${esc(id)}...
+        </div>`
+      );
 
       try {
         const data = await fetchJSON(`${API_BASE}/tickets/${id}`);
@@ -1245,7 +1276,7 @@ export default function PageBriuDashboard() {
           })
           .join('');
 
-        body.innerHTML = `
+        const drawerHtml = `
           <div class="drawer-top-bar">
             <div style="display:flex;align-items:center;gap:8px">
               <span class="drawer-ticket-id">#${t.id}</span>
@@ -1444,6 +1475,7 @@ export default function PageBriuDashboard() {
             </div>
           </div>
         `;
+        setSafeHtml(body, drawerHtml);
 
         $('#btnCloseDrawer')?.addEventListener('click', closeDrawerUI);
 
@@ -1456,10 +1488,13 @@ export default function PageBriuDashboard() {
           });
         });
       } catch (err) {
-        body.innerHTML = `
+        setSafeHtml(
+          body,
+          `
           <div style="padding:30px;color:var(--late)">
             Erro ao carregar detalhes do chamado: ${esc(err.message)}
-          </div>`;
+          </div>`
+        );
       }
     }
 
@@ -1470,12 +1505,12 @@ export default function PageBriuDashboard() {
       if (!el) return;
 
       if (meta.isSyncRunning) {
-        el.innerHTML = `<span style="color:var(--warn)">● Sincronização em andamento...</span>`;
+        setSafeHtml(el, `<span style="color:var(--warn)">● Sincronização em andamento...</span>`);
         return;
       }
 
       if (last) {
-        el.innerHTML = `Última sincronização: <b>${fmtDateTime(last.finished_at || last.started_at)}</b> (${last.run_type})`;
+        setSafeHtml(el, `Última sincronização: <b>${fmtDateTime(last.finished_at || last.started_at)}</b> (${esc(last.run_type)})`);
       } else {
         el.textContent = 'Sincronização configurada (a cada 1 hora)';
       }

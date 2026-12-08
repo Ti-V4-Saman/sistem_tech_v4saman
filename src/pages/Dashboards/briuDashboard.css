@@ -15,17 +15,17 @@
   --primary: var(--color-primary);
   --primary-hover: var(--color-primary-hover);
   --primary-subtle: color-mix(in srgb, var(--color-primary) 12%, transparent);
-  --ok: var(--success, #22c55e);
-  --ok-subtle: color-mix(in srgb, var(--success, #22c55e) 15%, transparent);
+  --ok: var(--success, #16a34a);
+  --ok-subtle: color-mix(in srgb, var(--success, #16a34a) 15%, transparent);
   --late: var(--danger, #e92e30);
   --late-subtle: color-mix(in srgb, var(--danger, #e92e30) 15%, transparent);
-  --warn: var(--warning, #eab308);
-  --warn-subtle: color-mix(in srgb, var(--warning, #eab308) 15%, transparent);
-  --violet: #8b5cf6;
-  --cyan: #06b6d4;
+  --warn: var(--warning, #d97706);
+  --warn-subtle: color-mix(in srgb, var(--warning, #d97706) 15%, transparent);
+  --accent-blue: var(--blue-500, #3b82f6);
+  --accent-emerald: var(--emerald-500, #10b981);
   --radius: var(--r-lg, 10px);
   --radius-sm: var(--r-sm, 6px);
-  --shadow: var(--sh-sm);
+  --shadow: var(--sh-xs);
   --font: var(--font-sans);
 
   width: 100%;
@@ -729,6 +729,7 @@
   letter-spacing: -0.5px;
   color: var(--text);
   font-family: var(--font-display, 'Montserrat', sans-serif);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -1183,8 +1184,9 @@
 
 .briu-dash-wrapper .table-cell-id {
   font-weight: 700;
-  color: var(--primary);
-  font-family: monospace;
+  color: var(--text-brand, var(--primary));
+  font-family: var(--font-mono, monospace);
+  font-variant-numeric: tabular-nums;
 }
 
 .briu-dash-wrapper .table-cell-subject {
@@ -1321,11 +1323,10 @@
 .briu-dash-wrapper .drawer-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(4px);
+  background: rgba(10, 10, 10, 0.62);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.25s ease;
+  transition: opacity 0.22s ease;
   z-index: 1000;
 }
 .briu-dash-wrapper .drawer-backdrop.open {
@@ -1338,14 +1339,15 @@
   top: 0;
   right: 0;
   height: 100vh;
+  height: 100dvh;
   width: min(720px, 100vw);
-  background: var(--bg-secondary);
+  background: var(--surface-elevated, var(--bg-secondary));
   border-left: 1px solid var(--border);
   transform: translateX(100%);
-  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
   z-index: 1010;
   overflow-y: auto;
-  box-shadow: -20px 0 60px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--sh-lg);
 }
 .briu-dash-wrapper .ticket-drawer.open {
   transform: translateX(0);

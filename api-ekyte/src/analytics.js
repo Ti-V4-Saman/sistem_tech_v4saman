@@ -585,22 +585,27 @@ async function getPaginatedTickets(query = {}) {
   const sortCol = sortMap[query.sortBy] || 't.created_in';
   const sortDir = String(query.sortDir || 'DESC').toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
 
+  const countSql = [
+    'SELECT COUNT(*) AS total FROM tickets t',
+    whereSql,
+  ].join(' ');
+  const listSql = [
+    `SELECT
+      t.id, t.subject, t.link, t.workspace, t.squad,
+      t.status, t.status_label, t.created_in, t.expect_due_date, t.concluded_in,
+      t.initial_expect_due_date, t.due_date_changes_count, t.is_due_date_altered, t.last_due_date_change_at,
+      t.priority, t.priority_label, t.type_label, t.reopen_count,
+      t.requester_by, t.executor, t.phase, t.actual_time, t.time_tracked_sum,
+      t.comments_count, t.is_overdue, t.overdue_status, t.delay_minutes, t.lead_time_minutes
+    FROM tickets t`,
+    whereSql,
+    `ORDER BY ${sortCol} ${sortDir}, t.id DESC`,
+    'LIMIT ? OFFSET ?',
+  ].join('\n');
+
   const [[[countRow]], [rows]] = await Promise.all([
-    pool.query(`SELECT COUNT(*) AS total FROM tickets t ${whereSql}`, params),
-    pool.query(
-      `SELECT
-        t.id, t.subject, t.link, t.workspace, t.squad,
-        t.status, t.status_label, t.created_in, t.expect_due_date, t.concluded_in,
-        t.initial_expect_due_date, t.due_date_changes_count, t.is_due_date_altered, t.last_due_date_change_at,
-        t.priority, t.priority_label, t.type_label, t.reopen_count,
-        t.requester_by, t.executor, t.phase, t.actual_time, t.time_tracked_sum,
-        t.comments_count, t.is_overdue, t.overdue_status, t.delay_minutes, t.lead_time_minutes
-      FROM tickets t
-      ${whereSql}
-      ORDER BY ${sortCol} ${sortDir}, t.id DESC
-      LIMIT ? OFFSET ?`,
-      [...params, pageSize, offset]
-    ),
+    pool.query(countSql, params),
+    pool.query(listSql, [...params, pageSize, offset]),
   ]);
 
   return {

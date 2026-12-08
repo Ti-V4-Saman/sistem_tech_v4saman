@@ -6,6 +6,7 @@ import { StatusPill } from "../../components/ui/StatusPill";
 import { MetricCard } from "../../components/ui/MetricCard";
 import { formatDateTime } from "../../utils/formatters";
 import { Icons } from "../../icons/Icons";
+import { feedback } from "../../components/ui/FeedbackProvider";
 
 export default function PageAlerts({ permissions = [] }) {
   const [alerts, setAlerts] = useState([]);
@@ -241,9 +242,10 @@ export default function PageAlerts({ permissions = [] }) {
       await api.resolveAlert(alertToResolve.id, resolutionNote.trim() || "Resolvido via painel de alertas");
       setAlertToResolve(null);
       setResolutionNote("");
+      feedback.success("Alerta marcado como resolvido.");
       loadData();
     } catch (err) {
-      alert(err.message || "Erro ao resolver alerta.");
+      feedback.error(err.message || "Erro ao resolver alerta.");
     } finally {
       setResolving(false);
     }

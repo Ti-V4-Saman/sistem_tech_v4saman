@@ -218,7 +218,6 @@ export default function PageUsers({ embedded = false }) {
           <label className="users-search">
             <Icons.Search />
             <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Buscar por nome, e-mail, cargo ou squad" />
-            <kbd>Ctrl K</kbd>
           </label>
           <div className="users-toolbar__filters">
             <select value={statusFilter} onChange={event => setStatusFilter(event.target.value)} aria-label="Filtrar por status">

@@ -1,0 +1,49 @@
+name: Security & Quality Gate
+
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  secret-scan-gitleaks:
+    name: Secret Scanning (Gitleaks — histórico completo)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  sast-semgrep:
+    name: SAST (Semgrep OWASP / Security Audit)
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Semgrep
+        run: semgrep ci --config p/owasp-top-ten --config p/security-audit --error
+        env:
+          SEMGREP_SEND_METRICS: "off"
+
+  dependency-audit:
+    name: Dependency Vulnerability Audit (SCA)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Audit Node.js dependencies
+        if: hashFiles('package-lock.json') != ''
+        run: npm audit --audit-level=high
+      - name: Audit Python dependencies
+        if: hashFiles('requirements.txt', 'pyproject.toml') != ''
+        run: |
+          pip install --no-cache-dir pip-audit
+          if [ -f requirements.txt ]; then pip-audit -r requirements.txt; else pip-audit; fi

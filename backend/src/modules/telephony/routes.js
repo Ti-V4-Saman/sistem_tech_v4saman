@@ -117,12 +117,18 @@ telephonyRoutes.get('/', requirePermission('telephony.view'), asyncHandler(async
     }
   }
 
-  const { rows } = await query(
-    `SELECT * FROM phone_numbers ${where} ORDER BY created_at DESC LIMIT ${limit} OFFSET ${offset}`,
-    params
-  );
-  
-  const countQuery = await query(`SELECT COUNT(*) as count FROM phone_numbers ${where}`, params);
+  const listSql = [
+    'SELECT * FROM phone_numbers',
+    where,
+    'ORDER BY created_at DESC LIMIT ? OFFSET ?',
+  ].join(' ');
+  const countSql = [
+    'SELECT COUNT(*) as count FROM phone_numbers',
+    where,
+  ].join(' ');
+
+  const { rows } = await query(listSql, [...params, limit, offset]);
+  const countQuery = await query(countSql, params);
 
   ok(res, { data: rows, total: countQuery.rows[0].count });
 }));

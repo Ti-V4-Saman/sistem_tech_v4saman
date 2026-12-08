@@ -50,6 +50,12 @@ export const env = {
     allowedDomain: process.env.GOOGLE_ALLOWED_DOMAIN || 'v4company.com',
   },
   encryptionKey: process.env.ENCRYPTION_KEY || 'dev-only-change-me-32-bytes-minimum',
+  cofre: {
+    host: process.env.COFRE_HOST || '127.0.0.1',
+    port: Number(process.env.COFRE_PORT || 3100),
+    gatewaySecret: process.env.COFRE_GATEWAY_SECRET || '',
+    dbAdminEmail: (process.env.COFRE_DB_ADMIN_EMAIL || 'giovani.maia@v4company.com').trim().toLowerCase(),
+  },
   n8n: {
     host: process.env.N8N_DB_HOST,
     port: Number(process.env.N8N_DB_PORT || 5432),

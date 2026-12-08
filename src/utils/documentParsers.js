@@ -2,6 +2,7 @@ import mammoth from "mammoth";
 import * as pdfjsLib from "pdfjs-dist";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import html2pdf from "html2pdf.js";
+import { sanitizeHtml } from "./safeHtml";
 
 // Empacota o worker com a aplicação para a importação funcionar sem depender de CDN.
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
@@ -13,19 +14,7 @@ function escapeHtml(value) {
 }
 
 function sanitizeImportedHtml(html) {
-  const template = document.createElement("template");
-  template.innerHTML = html;
-  template.content.querySelectorAll("script, style, iframe, object, embed, form").forEach(node => node.remove());
-  template.content.querySelectorAll("*").forEach(node => {
-    [...node.attributes].forEach(attribute => {
-      const name = attribute.name.toLowerCase();
-      const value = attribute.value.trim().toLowerCase();
-      if (name.startsWith("on") || ((name === "href" || name === "src") && value.startsWith("javascript:"))) {
-        node.removeAttribute(attribute.name);
-      }
-    });
-  });
-  return template.innerHTML;
+  return sanitizeHtml(html);
 }
 
 /**
