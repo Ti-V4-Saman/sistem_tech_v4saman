@@ -35,6 +35,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      cofre:
+        condition: service_started
     environment:
       APP_ENV: production
       APP_PORT: 3000
@@ -84,8 +86,6 @@ services:
       COFRE_PORT: 3100
       COFRE_GATEWAY_SECRET: ${COFRE_GATEWAY_SECRET}
       COFRE_DB_ADMIN_EMAIL: ${COFRE_DB_ADMIN_EMAIL:-giovani.maia@v4company.com}
-    depends_on:
-      - cofre
     networks:
       - techops_network
 
