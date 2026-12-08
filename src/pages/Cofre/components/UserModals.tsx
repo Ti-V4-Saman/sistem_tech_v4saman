@@ -50,6 +50,7 @@ interface CreateDbUserModalProps {
   databaseName: string;
   engine: DatabaseEngine;
   allowedPrivileges: string[];
+  allowAdminPreset?: boolean;
   onClose: () => void;
   onSuccess: (username: string) => void;
   onNotify: (msg: string, type: 'success' | 'error') => void;
@@ -60,6 +61,7 @@ export function CreateDbUserModal({
   databaseName,
   engine,
   allowedPrivileges,
+  allowAdminPreset = true,
   onClose,
   onSuccess,
   onNotify,
@@ -264,28 +266,39 @@ export function CreateDbUserModal({
               >
                 <option value="readonly">Somente Leitura (SELECT)</option>
                 <option value="readwrite">Leitura e Escrita (SELECT, INSERT, UPDATE, DELETE)</option>
-                <option value="admin">Administrador do Banco (todos os privilégios)</option>
-                <option value="custom">Personalizado (escolher privilégios abaixo)</option>
+                {allowAdminPreset && (
+                  <>
+                    <option value="admin">Administrador do Banco (todos os privilégios)</option>
+                    <option value="custom">Personalizado (escolher privilégios abaixo)</option>
+                  </>
+                )}
               </select>
+              {!allowAdminPreset && (
+                <span className="field-hint">
+                  Seu perfil permite conceder no máximo Leitura e Escrita.
+                </span>
+              )}
             </div>
 
-            <div className="field">
-              <span className="field-label">
-                Privilégios granulares ({privileges.length} selecionados)
-              </span>
-              <div className="priv-checkbox-grid">
-                {allowedPrivileges.map((priv) => (
-                  <label key={priv} className="priv-checkbox-item">
-                    <input
-                      type="checkbox"
-                      checked={privileges.includes(priv)}
-                      onChange={() => togglePrivilege(priv)}
-                    />
-                    <span>{priv}</span>
-                  </label>
-                ))}
+            {allowAdminPreset && (
+              <div className="field">
+                <span className="field-label">
+                  Privilégios granulares ({privileges.length} selecionados)
+                </span>
+                <div className="priv-checkbox-grid">
+                  {allowedPrivileges.map((priv) => (
+                    <label key={priv} className="priv-checkbox-item">
+                      <input
+                        type="checkbox"
+                        checked={privileges.includes(priv)}
+                        onChange={() => togglePrivilege(priv)}
+                      />
+                      <span>{priv}</span>
+                    </label>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
             <div className={`form-grid ${engine === 'postgres' ? 'form-grid-2' : ''}`}>
               <div className="field">
@@ -825,6 +838,7 @@ interface GrantExistingUserModalProps {
   engine: DatabaseEngine;
   availableUsers: RemoteDbUserDto[];
   allowedPrivileges: string[];
+  allowAdminPreset?: boolean;
   onClose: () => void;
   onSuccess: (username: string) => void;
 }
@@ -835,6 +849,7 @@ export function GrantExistingUserModal({
   engine,
   availableUsers,
   allowedPrivileges,
+  allowAdminPreset = true,
   onClose,
   onSuccess,
 }: GrantExistingUserModalProps) {
@@ -965,28 +980,39 @@ export function GrantExistingUserModal({
                   >
                     <option value="readonly">Somente Leitura (SELECT)</option>
                     <option value="readwrite">Leitura e Escrita (SELECT, INSERT, UPDATE, DELETE)</option>
-                    <option value="admin">Administrador do Banco (todos os privilégios)</option>
-                    <option value="custom">Personalizado (escolher privilégios abaixo)</option>
+                    {allowAdminPreset && (
+                      <>
+                        <option value="admin">Administrador do Banco (todos os privilégios)</option>
+                        <option value="custom">Personalizado (escolher privilégios abaixo)</option>
+                      </>
+                    )}
                   </select>
+                  {!allowAdminPreset && (
+                    <span className="field-hint">
+                      Seu perfil permite conceder no máximo Leitura e Escrita.
+                    </span>
+                  )}
                 </div>
 
-                <div className="field">
-                  <span className="field-label">
-                    Privilégios ({privileges.length} selecionados)
-                  </span>
-                  <div className="priv-checkbox-grid">
-                    {allowedPrivileges.map((priv) => (
-                      <label key={priv} className="priv-checkbox-item">
-                        <input
-                          type="checkbox"
-                          checked={privileges.includes(priv)}
-                          onChange={() => togglePrivilege(priv)}
-                        />
-                        <span>{priv}</span>
-                      </label>
-                    ))}
+                {allowAdminPreset && (
+                  <div className="field">
+                    <span className="field-label">
+                      Privilégios ({privileges.length} selecionados)
+                    </span>
+                    <div className="priv-checkbox-grid">
+                      {allowedPrivileges.map((priv) => (
+                        <label key={priv} className="priv-checkbox-item">
+                          <input
+                            type="checkbox"
+                            checked={privileges.includes(priv)}
+                            onChange={() => togglePrivilege(priv)}
+                          />
+                          <span>{priv}</span>
+                        </label>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                )}
               </>
             )}
           </div>
@@ -1016,6 +1042,7 @@ interface GrantDatabaseToUserModalProps {
   user: ServerUserSummaryDto;
   databases: RemoteDatabaseDto[];
   allowedPrivileges: string[];
+  allowAdminPreset?: boolean;
   onClose: () => void;
   onSuccess: (databaseName: string) => void;
 }
@@ -1026,6 +1053,7 @@ export function GrantDatabaseToUserModal({
   user,
   databases,
   allowedPrivileges,
+  allowAdminPreset = true,
   onClose,
   onSuccess,
 }: GrantDatabaseToUserModalProps) {
@@ -1147,28 +1175,39 @@ export function GrantDatabaseToUserModal({
               >
                 <option value="readonly">Somente Leitura (SELECT)</option>
                 <option value="readwrite">Leitura e Escrita (SELECT, INSERT, UPDATE, DELETE)</option>
-                <option value="admin">Administrador do Banco (todos os privilégios)</option>
-                <option value="custom">Personalizado (escolher privilégios abaixo)</option>
+                {allowAdminPreset && (
+                  <>
+                    <option value="admin">Administrador do Banco (todos os privilégios)</option>
+                    <option value="custom">Personalizado (escolher privilégios abaixo)</option>
+                  </>
+                )}
               </select>
+              {!allowAdminPreset && (
+                <span className="field-hint">
+                  Seu perfil permite conceder no máximo Leitura e Escrita.
+                </span>
+              )}
             </div>
 
-            <div className="field">
-              <span className="field-label">
-                Privilégios ({privileges.length} selecionados)
-              </span>
-              <div className="priv-checkbox-grid">
-                {allowedPrivileges.map((priv) => (
-                  <label key={priv} className="priv-checkbox-item">
-                    <input
-                      type="checkbox"
-                      checked={privileges.includes(priv)}
-                      onChange={() => togglePrivilege(priv)}
-                    />
-                    <span>{priv}</span>
-                  </label>
-                ))}
+            {allowAdminPreset && (
+              <div className="field">
+                <span className="field-label">
+                  Privilégios ({privileges.length} selecionados)
+                </span>
+                <div className="priv-checkbox-grid">
+                  {allowedPrivileges.map((priv) => (
+                    <label key={priv} className="priv-checkbox-item">
+                      <input
+                        type="checkbox"
+                        checked={privileges.includes(priv)}
+                        onChange={() => togglePrivilege(priv)}
+                      />
+                      <span>{priv}</span>
+                    </label>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           <div className="modal-footer">

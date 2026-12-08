@@ -374,34 +374,30 @@ export function DatabaseWorkspace({ onNotify, canManageSchemas = false }: Databa
               <RefreshIcon size={16} />
               Atualizar
             </button>
-            {canManageSchemas && (
-              <>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => setShowGrantExistingModal(true)}
-                  disabled={loadingUsers}
-                >
-                  <ShieldIcon size={16} />
-                  Vincular usuário existente
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={() => setShowCreateUserModal(true)}
-                >
-                  <PlusIcon size={16} />
-                  Novo usuário
-                </button>
-              </>
-            )}
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setShowGrantExistingModal(true)}
+              disabled={loadingUsers}
+            >
+              <ShieldIcon size={16} />
+              Vincular usuário existente
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => setShowCreateUserModal(true)}
+            >
+              <PlusIcon size={16} />
+              Novo usuário
+            </button>
           </div>
         </header>
 
         {!canManageSchemas && (
           <div className="alert alert-info" role="note">
             <ShieldIcon size={16} style={{ flexShrink: 0, marginTop: 2 }} />
-            <span>Modo somente leitura: alterações em schemas e bancos de dados são restritas ao administrador responsável.</span>
+            <span>Você pode criar e vincular usuários a este banco com permissão máxima de Leitura e Escrita. Permissões de administrador, edição e exclusão são restritas ao administrador responsável.</span>
           </div>
         )}
 
@@ -685,6 +681,7 @@ export function DatabaseWorkspace({ onNotify, canManageSchemas = false }: Databa
             databaseName={selectedDatabase}
             engine={selectedSchema.engine}
             allowedPrivileges={allowedPrivsForCurrentEngine}
+            allowAdminPreset={canManageSchemas}
             onClose={() => setShowCreateUserModal(false)}
             onNotify={onNotify}
             onSuccess={(createdName) => {
@@ -703,6 +700,7 @@ export function DatabaseWorkspace({ onNotify, canManageSchemas = false }: Databa
             engine={selectedSchema.engine}
             availableUsers={users}
             allowedPrivileges={allowedPrivsForCurrentEngine}
+            allowAdminPreset={canManageSchemas}
             onClose={() => setShowGrantExistingModal(false)}
             onSuccess={(grantedUser) => {
               setShowGrantExistingModal(false);
@@ -943,19 +941,15 @@ export function DatabaseWorkspace({ onNotify, canManageSchemas = false }: Databa
                                 )}
                               </td>
                               <td style={{ textAlign: 'right' }}>
-                                {canManageSchemas ? (
-                                  <button
-                                    type="button"
-                                    className="btn btn-primary btn-sm"
-                                    disabled={su.isProtected || databases.length === 0}
-                                    onClick={() => setGrantDbTargetUser(su)}
-                                  >
-                                    <ShieldIcon size={14} />
-                                    Dar acesso a banco
-                                  </button>
-                                ) : (
-                                  <span className="field-hint">Somente leitura</span>
-                                )}
+                                <button
+                                  type="button"
+                                  className="btn btn-primary btn-sm"
+                                  disabled={su.isProtected || databases.length === 0}
+                                  onClick={() => setGrantDbTargetUser(su)}
+                                >
+                                  <ShieldIcon size={14} />
+                                  Dar acesso a banco
+                                </button>
                               </td>
                             </tr>
                           );
@@ -988,17 +982,15 @@ export function DatabaseWorkspace({ onNotify, canManageSchemas = false }: Databa
                           ))
                         )}
                       </div>
-                      {canManageSchemas && (
-                        <button
-                          type="button"
-                          className="btn btn-primary btn-sm"
-                          disabled={su.isProtected || databases.length === 0}
-                          onClick={() => setGrantDbTargetUser(su)}
-                        >
-                          <ShieldIcon size={14} />
-                          Dar acesso a banco
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        disabled={su.isProtected || databases.length === 0}
+                        onClick={() => setGrantDbTargetUser(su)}
+                      >
+                        <ShieldIcon size={14} />
+                        Dar acesso a banco
+                      </button>
                     </article>
                   ))}
                 </div>
@@ -1012,6 +1004,7 @@ export function DatabaseWorkspace({ onNotify, canManageSchemas = false }: Databa
                 user={grantDbTargetUser}
                 databases={databases}
                 allowedPrivileges={allowedPrivsForCurrentEngine}
+                allowAdminPreset={canManageSchemas}
                 onClose={() => setGrantDbTargetUser(null)}
                 onSuccess={(targetDb) => {
                   const grantedUser = grantDbTargetUser.username;
@@ -1249,7 +1242,7 @@ export function DatabaseWorkspace({ onNotify, canManageSchemas = false }: Databa
       {!canManageSchemas && (
         <div className="alert alert-info" role="note">
           <ShieldIcon size={16} style={{ flexShrink: 0, marginTop: 2 }} />
-          <span>Modo somente leitura: alterações em schemas e bancos de dados são restritas ao administrador responsável.</span>
+          <span>Acesso limitado em Bancos de Dados: você pode consultar schemas, criar e vincular usuários (máximo Leitura e Escrita). Alterações de schemas, exclusões e permissões de Administrador são restritas ao administrador responsável.</span>
         </div>
       )}
 
