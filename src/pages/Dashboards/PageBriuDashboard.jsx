@@ -1122,135 +1122,14 @@ export default function PageBriuDashboard() {
       });
     }
 
-    function renderStagesFunnel(bottlenecks, stageTabs) {
-      const container = $('#stagesFunnelContainer');
-      if (!container) return;
-      const phases = ['Triagem', 'Análise', 'Planejar', 'Produção', 'Entrega'];
-      const colors = ['var(--n-500, #737373)', 'var(--color-primary, #e92e30)', 'var(--amber-500, #f59e0b)', 'var(--blue-500, #3b82f6)', 'var(--emerald-500, #10b981)'];
-
-      const bMap = {};
-      bottlenecks.forEach((b) => (bMap[b.phase_name] = b));
-
-      const tMap = {};
-      stageTabs.forEach((t) => (tMap[t.phase] = t));
-
-      const maxCount = Math.max(
-        ...phases.map((p) => Number(bMap[p]?.tickets_na_etapa || tMap[p]?.total || 0)),
-        1
-      );
-
-      setSafeHtml(
-        container,
-        phases
-          .map((p, idx) => {
-            const b = bMap[p] || {};
-            const t = tMap[p] || {};
-            const n = Number(b.tickets_na_etapa || t.total || 0);
-            const widthPct = Math.max(6, (n / maxCount) * 100);
-            const avgDays = b.avg_days_in_phase !== undefined ? `${fmtDec(b.avg_days_in_phase, 1)}d` : '—';
-            const openCount = Number(t.total_ativos || 0);
-            const isSelected = state.phase === p;
-
-            return `
-          <div class="funnel-stage-row ${isSelected ? 'selected' : ''}" data-stage="${p}">
-            <span class="funnel-stage-name">${p}</span>
-            <div class="funnel-track">
-              <div class="funnel-fill" style="width: ${widthPct}%; background: ${colors[idx]}">
-                ${fmtNum(n)}
-              </div>
-            </div>
-            <div class="funnel-meta-stats">
-              <div class="stat-cell">
-                <b>${avgDays}</b>
-                <span>tempo médio</span>
-              </div>
-              <div class="stat-cell">
-                <b style="color: ${openCount > 0 ? 'var(--warn)' : 'inherit'}">${fmtNum(openCount)}</b>
-                <span>em aberto</span>
-              </div>
-            </div>
-          </div>`;
-          })
-          .join('')
-      );
-
-      container.querySelectorAll('.funnel-stage-row').forEach((row) => {
-        row.addEventListener('click', () => {
-          const st = row.dataset.stage;
-          state.phase = state.phase === st ? 'all' : st;
-          state.page = 1;
-          scheduleRefresh();
-        });
-      });
-    }
-
-    function renderWorkspacesRanking(list) {
-      const container = $('#workspacesRankingList');
-      if (!container) return;
-      if (!list.length) {
-        setSafeHtml(container, `<div class="empty-state-notice">Nenhum workspace encontrado</div>`);
-        return;
-      }
-
-      setSafeHtml(
-        container,
-        list
-          .map((w) => {
-            const isSelected = state.workspace === w.workspace;
-            const total = Number(w.total || 0);
-            const late = Number(w.atrasados || 0);
-            const ok = Number(w.no_prazo || 0);
-            const okPct = total > 0 ? (ok / total) * 100 : 0;
-            const latePct = total > 0 ? (late / total) * 100 : 0;
-            const nonePct = Math.max(0, 100 - okPct - latePct);
-
-            return `
-          <div class="rank-row-item ${isSelected ? 'selected' : ''}" data-ws="${esc(w.workspace)}">
-            <div class="rank-item-info">
-              <div class="rank-item-header">
-                <span class="rank-item-name" title="${esc(w.workspace)}">${esc(w.workspace)}</span>
-                <span class="rank-item-badge">${fmtNum(total)} tickets</span>
-              </div>
-              <div class="stacked-sla-bar">
-                <div class="bar-segment ok" style="width: ${okPct}%"></div>
-                <div class="bar-segment late" style="width: ${latePct}%"></div>
-                <div class="bar-segment none" style="width: ${nonePct}%"></div>
-              </div>
-            </div>
-            <div class="rank-item-stats">
-              <div class="stat-cell" title="Horas apontadas no período (data do apontamento)">
-                <b>${fmtHM(w.minutos_apontados || 0)}</b>
-                <span>apontado</span>
-              </div>
-              <div class="stat-cell">
-                <b style="color: ${late > 0 ? 'var(--late)' : 'inherit'}">${fmtNum(late)}</b>
-                <span>atraso</span>
-              </div>
-              <div class="stat-cell">
-                <b>${fmtDec(w.avg_lead_time_days || 0, 1)}d</b>
-                <span>médio</span>
-              </div>
-            </div>
-          </div>`;
-          })
-          .join('')
-      );
-
-      container.querySelectorAll('.rank-row-item').forEach((row) => {
-        row.addEventListener('click', () => {
-          const ws = row.dataset.ws;
-          const newVal = state.workspace === ws ? 'all' : ws;
-          setWorkspaceFilter(newVal);
-        });
-      });
-    }
-
     function renderTicketsTable(data) {
       const tbody = $('#ticketsTableBody');
       if (!tbody) return;
 
       const badge = $('#tableTotalBadge');
       if (badge) badge.textContent = fmtNum(data.total);
+      const tabCount = $('#tabTicketsCount');
+      if (tabCount) tabCount.textContent = fmtNum(data.total);
 
       const pageInfo = $('#paginationInfoText');
       if (pageInfo) {
@@ -1719,8 +1598,6 @@ export default function PageBriuDashboard() {
         renderTimesheet(data.timesheet);
         renderExecutorsRanking(data.byExecutor || []);
         renderPrioritiesRanking(data.byPriority || []);
-        renderStagesFunnel(data.phaseBottlenecks || [], data.stageTabs || []);
-        renderWorkspacesRanking(data.byWorkspace || []);
       } catch (err) {
         console.error('[Ekyte BI] Erro ao carregar dados do dashboard:', err);
       }
@@ -1816,6 +1693,35 @@ export default function PageBriuDashboard() {
       scheduleRefresh();
     });
     $('#btnRefreshTable')?.addEventListener('click', scheduleRefresh);
+
+    // Menu de abas: mostra só o bloco escolhido (os filtros valem para todos) e lembra a última aba
+    const TAB_STORAGE_KEY = 'briuDash.activeTab';
+    function activateTab(tab) {
+      const panels = $$('.dash-tab-panel');
+      if (!panels.some((p) => p.dataset.panel === tab)) tab = 'timesheet';
+      $$('#dashTabs button').forEach((b) => {
+        const on = b.dataset.tab === tab;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      panels.forEach((p) => p.classList.toggle('active', p.dataset.panel === tab));
+      try {
+        localStorage.setItem(TAB_STORAGE_KEY, tab);
+      } catch {}
+      // Gráficos criados com o painel escondido ficam com tamanho 0: redimensiona ao exibir
+      if (tab === 'evolution') {
+        requestAnimationFrame(() => {
+          chartTimelineInst?.resize();
+          chartSlaInst?.resize();
+        });
+      }
+    }
+    $$('#dashTabs button').forEach((btn) => btn.addEventListener('click', () => activateTab(btn.dataset.tab)));
+    try {
+      activateTab(localStorage.getItem(TAB_STORAGE_KEY) || 'timesheet');
+    } catch {
+      activateTab('timesheet');
+    }
 
     $$('#timesheetModeToggle button').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -2027,7 +1933,19 @@ export default function PageBriuDashboard() {
         {/* CARDS DE KPIS */}
         <section className="kpis-grid" id="kpisSection"></section>
 
+        {/* MENU DE VISÕES: cada aba mostra um bloco, sempre respeitando os filtros acima */}
+        <nav className="dash-tabs" id="dashTabs" role="tablist">
+          <button type="button" role="tab" data-tab="timesheet" className="active">🕒 Apontamento por Dia</button>
+          <button type="button" role="tab" data-tab="evolution">📈 Evolução de Tickets</button>
+          <button type="button" role="tab" data-tab="executors">👤 Desempenho por Executor</button>
+          <button type="button" role="tab" data-tab="priorities">🚦 Demanda por Urgência</button>
+          <button type="button" role="tab" data-tab="tickets">
+            📋 Chamados <span className="dash-tab-count" id="tabTicketsCount"></span>
+          </button>
+        </nav>
+
         {/* APONTAMENTO POR DIA (espelho da Gerência de Apontamento do eKyte) */}
+        <div className="dash-tab-panel active" data-panel="timesheet">
         <section className="dash-card table-section timesheet-section">
           <header className="dash-card-header table-header">
             <div>
@@ -2061,8 +1979,10 @@ export default function PageBriuDashboard() {
             </table>
           </div>
         </section>
+        </div>
 
         {/* GRÁFICOS: EVOLUÇÃO TEMPORAL + SLA DONUT */}
+        <div className="dash-tab-panel" data-panel="evolution">
         <section className="dash-grid grid-8-4">
           <article className="dash-card">
             <header className="dash-card-header">
@@ -2100,9 +2020,10 @@ export default function PageBriuDashboard() {
             <div className="custom-legend-list" id="slaLegendList"></div>
           </article>
         </section>
+        </div>
 
-        {/* RANKINGS: EXECUTORES + URGÊNCIA */}
-        <section className="dash-grid grid-6-6">
+        {/* RANKING: EXECUTORES */}
+        <div className="dash-tab-panel" data-panel="executors">
           <article className="dash-card">
             <header className="dash-card-header">
               <div>
@@ -2117,7 +2038,10 @@ export default function PageBriuDashboard() {
             </header>
             <div className="rankings-list" id="executorsRankingList"></div>
           </article>
+        </div>
 
+        {/* RANKING: URGÊNCIA */}
+        <div className="dash-tab-panel" data-panel="priorities">
           <article className="dash-card">
             <header className="dash-card-header">
               <div>
@@ -2132,32 +2056,10 @@ export default function PageBriuDashboard() {
             </header>
             <div className="rankings-list" id="prioritiesRankingList"></div>
           </article>
-        </section>
-
-        {/* FUNIL DE ETAPAS + TOP WORKSPACES */}
-        <section className="dash-grid grid-6-6">
-          <article className="dash-card">
-            <header className="dash-card-header">
-              <div>
-                <h2 className="dash-card-title">Funil de Etapas & Gargalos</h2>
-                <p className="dash-card-sub">Tempo médio de permanência em cada etapa operacional</p>
-              </div>
-            </header>
-            <div className="stages-funnel" id="stagesFunnelContainer"></div>
-          </article>
-
-          <article className="dash-card">
-            <header className="dash-card-header">
-              <div>
-                <h2 className="dash-card-title">Top Workspaces / Clientes</h2>
-                <p className="dash-card-sub">Clientes com maior volume de tickets e chamados atrasados · clique para filtrar</p>
-              </div>
-            </header>
-            <div className="rankings-list compact" id="workspacesRankingList"></div>
-          </article>
-        </section>
+        </div>
 
         {/* TABELA DE TICKETS OPERACIONAL */}
+        <div className="dash-tab-panel" data-panel="tickets">
         <section className="dash-card table-section">
           <header className="dash-card-header table-header">
             <div className="table-title-group">
@@ -2199,6 +2101,7 @@ export default function PageBriuDashboard() {
             <button type="button" className="btn btn-ghost btn-sm" id="btnPageNext">Próxima →</button>
           </footer>
         </section>
+        </div>
       </main>
 
       {/* DRAWER DESLIZANTE DE DETALHES DO TICKET */}

@@ -1714,10 +1714,13 @@
   overflow-y: auto;
 }
 
+/* Cabeçalho e rodapé fixos precisam de fundo opaco, senão as linhas aparecem por trás ao rolar */
 .briu-dash-wrapper .timesheet-table thead th {
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: 2;
+  background: var(--bg-card, #fff);
+  box-shadow: inset 0 -1px 0 var(--border);
 }
 
 .briu-dash-wrapper .timesheet-table td {
@@ -1728,8 +1731,9 @@
 .briu-dash-wrapper .timesheet-table tfoot td {
   position: sticky;
   bottom: 0;
-  background: var(--bg-secondary);
-  border-top: 1px solid var(--border);
+  z-index: 2;
+  background: var(--bg-card, #fff);
+  box-shadow: inset 0 1px 0 var(--border);
   font-size: 12.5px;
 }
 
@@ -1810,4 +1814,63 @@
   font-weight: 600;
   min-width: 36px;
   text-align: right;
+}
+
+/* ---------------- MENU DE ABAS (VISÕES DO DASHBOARD) ---------------- */
+.briu-dash-wrapper .dash-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--bg-card, #fff);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.briu-dash-wrapper .dash-tabs button {
+  flex: 1 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.briu-dash-wrapper .dash-tabs button:hover {
+  background: var(--card-hover);
+  color: var(--text);
+}
+
+.briu-dash-wrapper .dash-tabs button.active {
+  background: var(--primary-subtle);
+  color: var(--primary);
+  box-shadow: inset 0 -2px 0 var(--primary);
+}
+
+.briu-dash-wrapper .dash-tab-count:not(:empty) {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 10px;
+  background: var(--primary-subtle);
+  color: var(--primary);
+}
+
+.briu-dash-wrapper .dash-tab-panel {
+  display: none;
+}
+
+.briu-dash-wrapper .dash-tab-panel.active {
+  display: block;
 }
