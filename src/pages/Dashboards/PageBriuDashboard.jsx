@@ -38,6 +38,9 @@ export default function PageBriuDashboard() {
     let chartSlaInst = null;
     let refreshTimer = null;
     let currentWorkspacesList = [];
+    let lastTimesheet = null;
+    // 'withEntries' = só dias com apontamento (padrão do eKyte) | 'all' = todos os dias úteis | 'incomplete' = abaixo da carga
+    let timesheetMode = 'withEntries';
     let isDestroyed = false;
 
     // Helpers com escopo no container da página
@@ -107,6 +110,18 @@ export default function PageBriuDashboard() {
     function fmtHours(m) {
       const mins = Number(m) || 0;
       return `${(mins / 60).toFixed(1)}h`;
+    }
+
+    // Formato do eKyte: "36h 13m", "16m", "-30m"
+    function fmtHM(minutes) {
+      const total = Math.round(Number(minutes) || 0);
+      const sign = total < 0 ? '-' : '';
+      const abs = Math.abs(total);
+      const h = Math.floor(abs / 60);
+      const m = abs % 60;
+      if (h === 0) return `${sign}${m}m`;
+      if (m === 0) return `${sign}${h}h`;
+      return `${sign}${h}h ${m}m`;
     }
 
     function cleanName(n) {
@@ -607,7 +622,10 @@ export default function PageBriuDashboard() {
         {
           title: 'SLA (No Prazo)',
           value: `${fmtDec(k.slaComplianceRate, 1)}<small>%</small>`,
-          sub: `<b>${fmtNum(k.resolvedOnTimeCount)}</b> de <b>${fmtNum(k.resolvedWithDueCount)}</b> com prazo`,
+          sub: `<b>${fmtNum(k.resolvedOnTimeCount)}</b> de <b>${fmtNum(k.resolvedWithDueCount)}</b> concluídos com prazo${
+            k.openOverdueCount > 0 ? ` · <b style="color:var(--late)">${fmtNum(k.openOverdueCount)}</b> vencido(s) em aberto` : ''
+          }`,
+          hint: 'Percentual dos tickets CONCLUÍDOS (com prazo definido) que foram entregues no prazo. Tickets vencidos ainda em aberto não entram no percentual.',
           color: '#22c55e',
         },
         {
@@ -624,8 +642,13 @@ export default function PageBriuDashboard() {
         },
         {
           title: 'Horas Apontadas',
-          value: `${fmtNum(Math.round(k.totalHours))}<small>h</small>`,
-          sub: `<b>${fmtNum(k.urgentTicketsCount)}</b> urgentes · <b>${fmtNum(k.highPriorityCount)}</b> alta`,
+          value: fmtHM(k.trackedMinutes).replace(/(\d+)([hm])/g, '$1<small>$2</small>'),
+          sub: `<b>${fmtNum(k.trackedCount)}</b> apontamentos · <b>${fmtNum(k.trackedDays)}</b> dias${
+            k.trackedTaskMinutes > 0
+              ? ` · <b>${fmtHM(k.trackedTicketMinutes)}</b> tickets / <b>${fmtHM(k.trackedTaskMinutes)}</b> tarefas`
+              : ''
+          }`,
+          hint: 'Soma dos apontamentos feitos no período (data do apontamento), igual à Gerência de Apontamento do eKyte.',
           color: 'var(--emerald-500, #10b981)',
         },
       ];
@@ -637,7 +660,7 @@ export default function PageBriuDashboard() {
           cards
             .map(
               (c) => `
-            <div class="kpi-card" style="--kpi-color: ${c.color}">
+            <div class="kpi-card" style="--kpi-color: ${c.color}"${c.hint ? ` title="${esc(c.hint)}"` : ''}>
               <div class="kpi-title"><i style="background:${c.color}"></i>${c.title}</div>
               <div class="kpi-value">${c.value}</div>
               <div class="kpi-sub">${c.sub}</div>
@@ -674,6 +697,7 @@ export default function PageBriuDashboard() {
       });
       const onTimeData = series.map((s) => Number(s.no_prazo || 0));
       const lateData = series.map((s) => Number(s.atrasados || 0));
+      const noDueData = series.map((s) => Number(s.sem_prazo || 0));
 
       const granNames = { day: 'dia', week: 'semana', month: 'mês', year: 'ano' };
       const labelGran = $('#labelGranularity');
@@ -703,6 +727,13 @@ export default function PageBriuDashboard() {
               label: 'Em Atraso',
               data: lateData,
               backgroundColor: '#e92e30',
+              borderRadius: 4,
+              stack: 'main',
+            },
+            {
+              label: 'Sem Prazo',
+              data: noDueData,
+              backgroundColor: '#737373',
               borderRadius: 4,
               stack: 'main',
             },
@@ -858,6 +889,112 @@ export default function PageBriuDashboard() {
       }
     }
 
+    // Tabela "Apontamento por Dia" (espelho da Gerência de Apontamento do eKyte: Executor + Data)
+    function renderTimesheet(ts) {
+      if (ts !== undefined) lastTimesheet = ts;
+      ts = lastTimesheet;
+      const tbody = $('#timesheetTableBody');
+      const tfoot = $('#timesheetTableFoot');
+      const note = $('#timesheetNote');
+      if (!tbody || !tfoot) return;
+
+      $$('#timesheetModeToggle button').forEach((b) => b.classList.toggle('active', b.dataset.mode === timesheetMode));
+
+      if (!ts || !ts.available) {
+        setSafeHtml(tbody, `<tr class="ts-empty"><td colspan="7">${esc(ts?.reason || 'Sem dados de apontamento.')}</td></tr>`);
+        setSafeHtml(tfoot, '');
+        if (note) note.textContent = '';
+        return;
+      }
+
+      const allRows = ts.rows || [];
+      const rows =
+        timesheetMode === 'withEntries'
+          ? allRows.filter((r) => r.apontamentos > 0)
+          : timesheetMode === 'incomplete'
+            ? allRows.filter((r) => r.realizadoMin < r.previstoMin)
+            : allRows;
+
+      const missingDays = allRows.filter((r) => r.isBusinessDay && r.apontamentos === 0).length;
+      if (note) {
+        note.textContent = missingDays > 0 ? `${missingDays} dia(s) útil(eis) sem nenhum apontamento no período` : '';
+      }
+
+      if (!rows.length) {
+        setSafeHtml(tbody, `<tr class="ts-empty"><td colspan="7">Nenhum dia para exibir com esta opção.</td></tr>`);
+        setSafeHtml(tfoot, '');
+        return;
+      }
+
+      const weekdayNames = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+      const toDate = (iso) => {
+        const [y, m, d] = iso.split('-');
+        return `${d}/${m}/${y}`;
+      };
+
+      let totPrev = 0;
+      let totReal = 0;
+      let totCount = 0;
+
+      setSafeHtml(
+        tbody,
+        rows
+          .map((r) => {
+            totPrev += r.previstoMin;
+            totReal += r.realizadoMin;
+            totCount += r.apontamentos;
+            const saldo = r.previstoMin - r.realizadoMin;
+            const pct = r.previstoMin > 0 ? Math.round((r.realizadoMin / r.previstoMin) * 100) : r.realizadoMin > 0 ? 100 : 0;
+            const barColor = r.apontamentos === 0 ? 'var(--late)' : pct >= 100 ? 'var(--ok)' : 'var(--warn)';
+            return `
+          <tr class="${r.apontamentos === 0 ? 'ts-missing' : ''}" data-executor="${esc(r.executor)}">
+            <td>
+              <div class="ts-exec">
+                <span class="rank-avatar sm">${getInitials(r.executor)}</span>
+                <span title="${esc(r.executor)}">${esc(cleanName(r.executor))}</span>
+              </div>
+            </td>
+            <td class="ts-date"><b>${toDate(r.dia)}</b><span>${weekdayNames[r.weekday]}${r.isBusinessDay ? '' : ' · fim de semana'}</span></td>
+            <td class="th-right">${r.apontamentos > 0 ? fmtNum(r.apontamentos) : '<span class="ts-tag">sem apontamento</span>'}</td>
+            <td class="th-right">${r.previstoMin > 0 ? fmtHM(r.previstoMin) : '—'}</td>
+            <td class="th-right"><b>${fmtHM(r.realizadoMin)}</b></td>
+            <td class="th-right ${saldo < 0 ? 'ts-over' : ''}">${r.previstoMin > 0 || r.realizadoMin > 0 ? fmtHM(saldo) : '—'}</td>
+            <td>
+              <div class="ts-bar-wrap" title="${pct}% da carga prevista">
+                <div class="ts-bar"><i style="width:${Math.min(100, pct)}%; background:${barColor}"></i></div>
+                <span>${pct}%</span>
+              </div>
+            </td>
+          </tr>`;
+          })
+          .join('')
+      );
+
+      const totPct = totPrev > 0 ? Math.round((totReal / totPrev) * 100) : 0;
+      setSafeHtml(
+        tfoot,
+        `<tr>
+          <td colspan="2"><b>Total</b> · ${fmtNum(rows.length)} dia(s)</td>
+          <td class="th-right"><b>${fmtNum(totCount)}</b></td>
+          <td class="th-right"><b>${fmtHM(totPrev)}</b></td>
+          <td class="th-right"><b>${fmtHM(totReal)}</b></td>
+          <td class="th-right ${totPrev - totReal < 0 ? 'ts-over' : ''}"><b>${fmtHM(totPrev - totReal)}</b></td>
+          <td><b>${totPct}%</b> da carga</td>
+        </tr>`
+      );
+
+      tbody.querySelectorAll('tr[data-executor]').forEach((row) => {
+        row.addEventListener('click', () => {
+          const exec = row.dataset.executor;
+          if (state.executor === exec) return;
+          state.executor = exec;
+          state.page = 1;
+          $('#selectExecutor').value = exec;
+          scheduleRefresh();
+        });
+      });
+    }
+
     function renderExecutorsRanking(list) {
       const container = $('#executorsRankingList');
       if (!container) return;
@@ -895,6 +1032,10 @@ export default function PageBriuDashboard() {
               </div>
             </div>
             <div class="rank-item-stats">
+              <div class="stat-cell" title="Horas apontadas no período (data do apontamento)">
+                <b>${fmtHM(item.minutos_apontados || 0)}</b>
+                <span>apontado</span>
+              </div>
               <div class="stat-cell">
                 <b style="color: ${late > 0 ? 'var(--late)' : 'inherit'}">${fmtNum(late)}</b>
                 <span>atraso</span>
@@ -1077,6 +1218,10 @@ export default function PageBriuDashboard() {
               </div>
             </div>
             <div class="rank-item-stats">
+              <div class="stat-cell" title="Horas apontadas no período (data do apontamento)">
+                <b>${fmtHM(w.minutos_apontados || 0)}</b>
+                <span>apontado</span>
+              </div>
               <div class="stat-cell">
                 <b style="color: ${late > 0 ? 'var(--late)' : 'inherit'}">${fmtNum(late)}</b>
                 <span>atraso</span>
@@ -1571,10 +1716,11 @@ export default function PageBriuDashboard() {
         renderKpiCards(data.kpis);
         renderTimelineChart(data);
         renderSlaChart(data.kpis);
-        renderExecutorsRanking(data.rankings.executors || []);
-        renderPrioritiesRanking(data.rankings.priorities || []);
-        renderStagesFunnel(data.bottlenecks || [], data.stageTabs || []);
-        renderWorkspacesRanking(data.rankings.workspaces || []);
+        renderTimesheet(data.timesheet);
+        renderExecutorsRanking(data.byExecutor || []);
+        renderPrioritiesRanking(data.byPriority || []);
+        renderStagesFunnel(data.phaseBottlenecks || [], data.stageTabs || []);
+        renderWorkspacesRanking(data.byWorkspace || []);
       } catch (err) {
         console.error('[Ekyte BI] Erro ao carregar dados do dashboard:', err);
       }
@@ -1670,6 +1816,13 @@ export default function PageBriuDashboard() {
       scheduleRefresh();
     });
     $('#btnRefreshTable')?.addEventListener('click', scheduleRefresh);
+
+    $$('#timesheetModeToggle button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        timesheetMode = btn.dataset.mode;
+        renderTimesheet();
+      });
+    });
 
     $('#btnSyncNow')?.addEventListener('click', triggerSyncNow);
     $('#btnExportCsv')?.addEventListener('click', exportCsv);
@@ -1874,6 +2027,41 @@ export default function PageBriuDashboard() {
         {/* CARDS DE KPIS */}
         <section className="kpis-grid" id="kpisSection"></section>
 
+        {/* APONTAMENTO POR DIA (espelho da Gerência de Apontamento do eKyte) */}
+        <section className="dash-card table-section timesheet-section">
+          <header className="dash-card-header table-header">
+            <div>
+              <h2 className="dash-card-title">Apontamento por Dia</h2>
+              <p className="dash-card-sub">
+                Horas pela data do apontamento, igual ao eKyte · carga prevista de 7h por dia útil ·{' '}
+                <span className="ts-note" id="timesheetNote"></span>
+              </p>
+            </div>
+            <div className="segmented-toggle" id="timesheetModeToggle">
+              <button type="button" data-mode="withEntries" className="active" title="Mesma visão padrão do eKyte">Com apontamento</button>
+              <button type="button" data-mode="all" title="Inclui dias úteis sem apontamento">Todos os dias úteis</button>
+              <button type="button" data-mode="incomplete" title="Dias abaixo da carga prevista">Incompletos</button>
+            </div>
+          </header>
+          <div className="data-table-container timesheet-scroll">
+            <table className="modern-table timesheet-table">
+              <thead>
+                <tr>
+                  <th>Executor</th>
+                  <th>Data apontamento</th>
+                  <th className="th-right">Nr. apontamentos</th>
+                  <th className="th-right">Carga prevista</th>
+                  <th className="th-right">Realizado</th>
+                  <th className="th-right">Saldo</th>
+                  <th style={{ width: '200px' }}>Evolução</th>
+                </tr>
+              </thead>
+              <tbody id="timesheetTableBody"></tbody>
+              <tfoot id="timesheetTableFoot"></tfoot>
+            </table>
+          </div>
+        </section>
+
         {/* GRÁFICOS: EVOLUÇÃO TEMPORAL + SLA DONUT */}
         <section className="dash-grid grid-8-4">
           <article className="dash-card">
@@ -1885,6 +2073,7 @@ export default function PageBriuDashboard() {
               <div className="chart-legend-pills">
                 <span className="legend-pill ok"><i className="dot"></i>No Prazo</span>
                 <span className="legend-pill late"><i className="dot"></i>Atrasados</span>
+                <span className="legend-pill none"><i className="dot"></i>Sem Prazo</span>
               </div>
             </header>
             <div className="chart-canvas-wrap h-320">
@@ -1905,7 +2094,7 @@ export default function PageBriuDashboard() {
               </div>
               <div className="donut-metric-center">
                 <strong id="slaPercentageDisplay">—</strong>
-                <span>no prazo</span>
+                <span id="slaCenterLabel">dos concluídos com prazo</span>
               </div>
             </div>
             <div className="custom-legend-list" id="slaLegendList"></div>

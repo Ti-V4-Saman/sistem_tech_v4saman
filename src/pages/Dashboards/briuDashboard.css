@@ -866,6 +866,10 @@
 }
 
 .briu-dash-wrapper .donut-metric-center span {
+  display: block;
+  max-width: 110px;
+  margin: 4px auto 0;
+  line-height: 1.25;
   font-size: 10.5px;
   color: var(--text-dim);
   text-transform: uppercase;
@@ -1663,3 +1667,147 @@
   transform: translateY(0);
 }
 
+
+/* ---------------- APONTAMENTO POR DIA (espelho eKyte) ---------------- */
+.briu-dash-wrapper .timesheet-section .table-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.briu-dash-wrapper .ts-note {
+  color: var(--late);
+  font-weight: 600;
+}
+
+.briu-dash-wrapper .segmented-toggle {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 6px);
+  overflow: hidden;
+}
+
+.briu-dash-wrapper .segmented-toggle button {
+  background: transparent;
+  border: 0;
+  border-right: 1px solid var(--border);
+  padding: 6px 12px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.briu-dash-wrapper .segmented-toggle button:last-child {
+  border-right: 0;
+}
+
+.briu-dash-wrapper .segmented-toggle button.active {
+  background: var(--primary-subtle);
+  color: var(--primary);
+}
+
+.briu-dash-wrapper .timesheet-scroll {
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.briu-dash-wrapper .timesheet-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.briu-dash-wrapper .timesheet-table td {
+  padding: 8px 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.briu-dash-wrapper .timesheet-table tfoot td {
+  position: sticky;
+  bottom: 0;
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border);
+  font-size: 12.5px;
+}
+
+.briu-dash-wrapper .ts-exec {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.briu-dash-wrapper .rank-avatar.sm {
+  width: 24px;
+  height: 24px;
+  font-size: 9.5px;
+}
+
+.briu-dash-wrapper .ts-date {
+  white-space: nowrap;
+}
+
+.briu-dash-wrapper .ts-date b,
+.briu-dash-wrapper .ts-date span {
+  display: block;
+}
+
+.briu-dash-wrapper .ts-date span {
+  font-size: 10px;
+  color: var(--text-dim);
+}
+
+.briu-dash-wrapper .ts-tag {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--late);
+  background: var(--late-subtle);
+  padding: 2px 6px;
+  border-radius: 8px;
+}
+
+.briu-dash-wrapper .ts-over {
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.briu-dash-wrapper tr.ts-missing td {
+  background: color-mix(in srgb, var(--late) 5%, transparent);
+}
+
+.briu-dash-wrapper tr.ts-empty td {
+  text-align: center;
+  color: var(--text-dim);
+  padding: 24px;
+  cursor: default;
+}
+
+.briu-dash-wrapper .ts-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.briu-dash-wrapper .ts-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.briu-dash-wrapper .ts-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+}
+
+.briu-dash-wrapper .ts-bar-wrap span {
+  font-size: 11px;
+  font-weight: 600;
+  min-width: 36px;
+  text-align: right;
+}

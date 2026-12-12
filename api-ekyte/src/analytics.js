@@ -227,6 +227,220 @@ function buildWhereClause(query = {}, alias = 't') {
   return { whereSql, params };
 }
 
+// Carga prevista de apontamento por executor por dia útil (minutos). Padrão eKyte: 7h.
+const DAILY_CAPACITY_MIN = Number(process.env.EKYTE_DAILY_CAPACITY_MIN || 420);
+// Limite de dias da tabela "Apontamento por Dia" para não gerar listas gigantes
+const MAX_TIMESHEET_DAYS = 93;
+
+// Filtros dos apontamentos (time_trackings). Segue o mesmo critério da Gerência de
+// Apontamento do eKyte: o período é a DATA DO APONTAMENTO (não a data do ticket) e as horas
+// pertencem a quem apontou. Filtros que só existem no ticket (situação, SLA, urgência, etapa,
+// solicitante) não se aplicam, pois apontamentos de tarefas não têm esses atributos.
+function buildTimeTrackingWhere(query = {}) {
+  const refDate = 'COALESCE(tt.reference_date, DATE(tt.start_date))';
+  const conditions = ['tt.executor IN (?)', '(tt.status IS NULL OR tt.status <> 30)'];
+  const params = [BRIU_EXECUTORS];
+
+  if (query.startDate) {
+    conditions.push(`${refDate} >= ?`);
+    params.push(query.startDate);
+  }
+  if (query.endDate) {
+    conditions.push(`${refDate} <= ?`);
+    params.push(query.endDate);
+  }
+
+  const splitList = (v) =>
+    String(v)
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+  if (query.executor && query.executor !== 'all') {
+    const execs = splitList(query.executor);
+    if (execs.length > 0) {
+      conditions.push('tt.executor IN (?)');
+      params.push(execs);
+    }
+  }
+
+  if (query.workspace && query.workspace !== 'all') {
+    const wsList = splitList(query.workspace);
+    if (wsList.length > 0) {
+      conditions.push(`COALESCE(NULLIF(TRIM(tt.workspace), ''), t.workspace) IN (?)`);
+      params.push(wsList);
+    }
+  }
+
+  if (query.squad && query.squad !== 'all') {
+    const squadExpr = `COALESCE(NULLIF(TRIM(tt.squad), ''), NULLIF(TRIM(t.squad), ''))`;
+    if (query.squad === '__NONE__') {
+      conditions.push(`${squadExpr} IS NULL`);
+    } else {
+      const squads = splitList(query.squad);
+      if (squads.length > 0) {
+        conditions.push(`${squadExpr} IN (?)`);
+        params.push(squads);
+      }
+    }
+  }
+
+  if (query.search && String(query.search).trim()) {
+    const q = `%${String(query.search).trim()}%`;
+    conditions.push(
+      '(CAST(tt.ticket_id AS CHAR) LIKE ? OR CAST(tt.ctc_task_id AS CHAR) LIKE ? OR tt.ticket LIKE ? OR tt.ctc_task LIKE ? OR tt.workspace LIKE ?)'
+    );
+    params.push(q, q, q, q, q);
+  }
+
+  return {
+    fromSql: 'FROM time_trackings tt LEFT JOIN tickets t ON t.id = tt.ticket_id',
+    whereSql: `WHERE ${conditions.join(' AND ')}`,
+    params,
+    refDate,
+  };
+}
+
+function isoDate(d) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function parseIsoDate(s) {
+  const [y, m, d] = String(s).slice(0, 10).split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+// Monta a grade executor × dia (como "Executor + Data" do eKyte): todos os dias úteis do
+// período até hoje + qualquer dia (ex.: fim de semana) que tenha apontamento.
+function buildTimesheet(query, dayRows, executorsInScope) {
+  if (!query.startDate || !query.endDate) {
+    return { available: false, reason: 'Selecione um período com data inicial e final.' };
+  }
+  const start = parseIsoDate(query.startDate);
+  const today = parseIsoDate(isoDate(new Date()));
+  let end = parseIsoDate(query.endDate);
+  if (end > today) end = today;
+
+  const spanDays = Math.round((end - start) / 86400000) + 1;
+  if (spanDays > MAX_TIMESHEET_DAYS) {
+    return { available: false, reason: `Selecione um período de até ${MAX_TIMESHEET_DAYS} dias para ver o apontamento por dia.` };
+  }
+
+  const byKey = new Map();
+  dayRows.forEach((r) => byKey.set(`${r.executor}|${r.dia}`, r));
+
+  const rows = [];
+  for (const executor of executorsInScope) {
+    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+      const dia = isoDate(d);
+      const weekday = d.getDay();
+      const isBusinessDay = weekday !== 0 && weekday !== 6;
+      const hit = byKey.get(`${executor}|${dia}`);
+      if (!isBusinessDay && !hit) continue;
+      rows.push({
+        executor,
+        dia,
+        weekday,
+        isBusinessDay,
+        apontamentos: Number(hit?.apontamentos || 0),
+        realizadoMin: Number(hit?.minutos || 0),
+        previstoMin: isBusinessDay ? DAILY_CAPACITY_MIN : 0,
+      });
+    }
+  }
+
+  rows.sort((a, b) => (a.dia === b.dia ? a.executor.localeCompare(b.executor) : a.dia < b.dia ? 1 : -1));
+  return { available: true, dailyCapacityMin: DAILY_CAPACITY_MIN, rows };
+}
+
+async function getTimeTrackingData(query = {}) {
+  const pool = getPool();
+  const { fromSql, whereSql, params, refDate } = buildTimeTrackingWhere(query);
+  const minutesExpr = 'COALESCE(SUM(tt.effort), 0)';
+
+  const [[[totals]], [byDay], [byExecutor], [bySquad], [byWorkspace]] = await Promise.all([
+    pool.query(
+      `SELECT
+        COUNT(*) AS apontamentos,
+        ${minutesExpr} AS minutos,
+        COALESCE(SUM(CASE WHEN tt.ticket_id IS NOT NULL THEN tt.effort ELSE 0 END), 0) AS minutos_tickets,
+        COALESCE(SUM(CASE WHEN tt.ticket_id IS NULL THEN tt.effort ELSE 0 END), 0) AS minutos_tarefas,
+        COUNT(DISTINCT ${refDate}) AS dias_com_apontamento,
+        COUNT(DISTINCT tt.executor) AS executores
+      ${fromSql} ${whereSql}`,
+      params
+    ),
+    pool.query(
+      `SELECT tt.executor, DATE_FORMAT(${refDate}, '%Y-%m-%d') AS dia, COUNT(*) AS apontamentos, ${minutesExpr} AS minutos
+      ${fromSql} ${whereSql}
+      GROUP BY tt.executor, dia`,
+      params
+    ),
+    pool.query(
+      `SELECT tt.executor, COUNT(*) AS apontamentos, ${minutesExpr} AS minutos
+      ${fromSql} ${whereSql}
+      GROUP BY tt.executor`,
+      params
+    ),
+    pool.query(
+      `SELECT COALESCE(NULLIF(TRIM(tt.squad), ''), NULLIF(TRIM(t.squad), ''), 'Interno / Sem Squad') AS squad, ${minutesExpr} AS minutos
+      ${fromSql} ${whereSql}
+      GROUP BY 1`,
+      params
+    ),
+    pool.query(
+      `SELECT COALESCE(NULLIF(TRIM(tt.workspace), ''), NULLIF(TRIM(t.workspace), ''), 'Sem Workspace') AS workspace, ${minutesExpr} AS minutos
+      ${fromSql} ${whereSql}
+      GROUP BY 1`,
+      params
+    ),
+  ]);
+
+  // Executores da grade: os filtrados explicitamente + quem apontou no período
+  const scope = new Set(byExecutor.map((r) => r.executor));
+  if (query.executor && query.executor !== 'all') {
+    String(query.executor)
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .forEach((e) => scope.add(e));
+  }
+
+  return {
+    totals: {
+      apontamentos: Number(totals?.apontamentos || 0),
+      minutos: Number(totals?.minutos || 0),
+      minutosTickets: Number(totals?.minutos_tickets || 0),
+      minutosTarefas: Number(totals?.minutos_tarefas || 0),
+      diasComApontamento: Number(totals?.dias_com_apontamento || 0),
+      executores: Number(totals?.executores || 0),
+    },
+    byExecutor,
+    bySquad,
+    byWorkspace,
+    timesheet: buildTimesheet(query, byDay, [...scope].sort()),
+  };
+}
+
+// Substitui as horas calculadas por ticket pelas horas reais apontadas no período.
+// Inclui linhas que só têm apontamento (ex.: horas em tickets abertos antes do período).
+function mergeTrackedHours(rows, hoursRows, key, emptyRow) {
+  const hoursMap = new Map(hoursRows.map((h) => [h[key], Number(h.minutos || 0)]));
+  const seen = new Set();
+  const merged = rows.map((r) => {
+    seen.add(r[key]);
+    const min = hoursMap.get(r[key]) || 0;
+    return { ...r, horas_apontadas: Number((min / 60).toFixed(1)), minutos_apontados: min };
+  });
+  hoursRows.forEach((h) => {
+    if (seen.has(h[key]) || !Number(h.minutos)) return;
+    const min = Number(h.minutos);
+    merged.push({ ...emptyRow, [key]: h[key], horas_apontadas: Number((min / 60).toFixed(1)), minutos_apontados: min });
+  });
+  return merged;
+}
+
 function getBucketExpression(granularity, colExpr) {
   switch (granularity) {
     case 'day':
@@ -348,6 +562,7 @@ async function getDashboardData(query = {}) {
     [bySquad],
     [byWorkspace],
     [phaseBottlenecks],
+    tracked,
   ] = await Promise.all([
     // 1. KPIs Essenciais do Time BRIU
     pool.query(
@@ -402,7 +617,8 @@ async function getDashboardData(query = {}) {
         COUNT(*) AS abertos,
         SUM(CASE WHEN t.status = 3 THEN 1 ELSE 0 END) AS resolvidos,
         SUM(CASE WHEN t.overdue_status = 'NO_PRAZO' THEN 1 ELSE 0 END) AS no_prazo,
-        SUM(CASE WHEN t.is_overdue = 1 THEN 1 ELSE 0 END) AS atrasados
+        SUM(CASE WHEN t.is_overdue = 1 THEN 1 ELSE 0 END) AS atrasados,
+        SUM(CASE WHEN t.overdue_status = 'SEM_PRAZO' THEN 1 ELSE 0 END) AS sem_prazo
       FROM tickets t
       ${whereSql} AND ${bucketCol} IS NOT NULL
       GROUP BY bucket
@@ -508,6 +724,9 @@ async function getDashboardData(query = {}) {
       ORDER BY FIELD(tps.phase_name, 'Triagem', 'Análise', 'Planejar', 'Produção', 'Entrega')`,
       params
     ),
+
+    // 10. Horas apontadas pela data do apontamento (mesmo critério do eKyte)
+    getTimeTrackingData(query),
   ]);
 
   const totalTickets = Number(kpiRow?.total_tickets || 0);
@@ -540,15 +759,16 @@ async function getDashboardData(query = {}) {
     avgLeadTimeHours: Number(((Number(kpiRow?.avg_lead_time_min || 0)) / 60).toFixed(1)),
     avgLeadTimeDays: Number(((Number(kpiRow?.avg_lead_time_min || 0)) / 1440).toFixed(1)),
     avgFirstResponseMinutes: Number(kpiRow?.avg_first_response_min || 0),
-    totalHours: Number(
-      (
-        Math.max(
-          Number(kpiRow?.total_actual_time_min || 0),
-          Number(kpiRow?.total_tracked_time_min || 0)
-        ) / 60
-      ).toFixed(1)
-    ),
+    // Horas apontadas: soma dos apontamentos feitos no período (bate com a Gerência de Apontamento do eKyte)
+    totalHours: Number((tracked.totals.minutos / 60).toFixed(1)),
+    trackedMinutes: tracked.totals.minutos,
+    trackedCount: tracked.totals.apontamentos,
+    trackedTicketMinutes: tracked.totals.minutosTickets,
+    trackedTaskMinutes: tracked.totals.minutosTarefas,
+    trackedDays: tracked.totals.diasComApontamento,
   };
+
+  const emptyRankRow = { total_tickets: 0, total: 0, no_prazo: 0, total_atrasados: 0, atrasados: 0, resolvidos: 0 };
 
   return {
     granularity,
@@ -556,11 +776,12 @@ async function getDashboardData(query = {}) {
     stageTabs: stageTabs || [],
     livePhasesGlobal: stageTabs || [],
     createdSeries,
-    byExecutor,
+    byExecutor: mergeTrackedHours(byExecutor, tracked.byExecutor, 'executor', emptyRankRow),
     byPriority,
-    bySquad,
-    byWorkspace,
+    bySquad: mergeTrackedHours(bySquad, tracked.bySquad, 'squad', emptyRankRow),
+    byWorkspace: mergeTrackedHours(byWorkspace, tracked.byWorkspace, 'workspace', emptyRankRow),
     phaseBottlenecks,
+    timesheet: tracked.timesheet,
   };
 }
 

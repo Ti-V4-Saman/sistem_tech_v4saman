@@ -1,11 +1,12 @@
 require('dotenv').config();
 const mysql = require('mysql2/promise');
 
+// Credenciais vêm SOMENTE de variáveis de ambiente (EKYTE_DB_* ou DB_*). Nunca deixar segredo no código.
 const defaultDbConfig = {
-  host: process.env.EKYTE_DB_HOST || process.env.DB_HOST || '143.244.156.195',
+  host: process.env.EKYTE_DB_HOST || process.env.DB_HOST,
   port: Number(process.env.EKYTE_DB_PORT || process.env.DB_PORT || 3306),
-  user: process.env.EKYTE_DB_USER || process.env.DB_USER || 'root',
-  password: process.env.EKYTE_DB_PASS || process.env.DB_PASSWORD || process.env.DB_PASS || 'V4SA@2210!',
+  user: process.env.EKYTE_DB_USER || process.env.DB_USER,
+  password: process.env.EKYTE_DB_PASS || process.env.DB_PASSWORD || process.env.DB_PASS,
   waitForConnections: true,
   connectionLimit: 10,
   queueLimit: 0,
@@ -33,7 +34,18 @@ function configureDb(options = {}) {
   }
 }
 
+function assertDbConfig() {
+  const missing = ['host', 'user', 'password'].filter((k) => !activeDbConfig[k]);
+  if (missing.length > 0) {
+    throw new Error(
+      `[Ekyte BI] Configuração do banco incompleta (${missing.join(', ')}). ` +
+        'Defina EKYTE_DB_HOST, EKYTE_DB_USER e EKYTE_DB_PASS no .env.'
+    );
+  }
+}
+
 async function ensureDatabase() {
+  assertDbConfig();
   const connection = await mysql.createConnection({
     host: activeDbConfig.host,
     port: activeDbConfig.port,
@@ -48,6 +60,7 @@ async function ensureDatabase() {
 
 function getPool() {
   if (!pool) {
+    assertDbConfig();
     pool = mysql.createPool({
       ...activeDbConfig,
       database: DB_NAME,

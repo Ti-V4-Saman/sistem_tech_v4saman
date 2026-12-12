@@ -140,7 +140,7 @@ EKYTE_API_KEY="seu_token_aqui"
 EKYTE_API_URL="https://api.ekyte.com/v1"
 
 # Banco MySQL
-DB_HOST="143.244.156.195"
+DB_HOST="ip_do_servidor_mysql"
 DB_PORT=3306
 DB_USER="root"
 DB_PASS="sua_senha"
