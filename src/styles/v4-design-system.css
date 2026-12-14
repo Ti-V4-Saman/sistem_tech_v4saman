@@ -16,6 +16,125 @@
   background: var(--neutral-bg-subtle-02);
   border-right: none;
   box-shadow: none;
+  transition: width 180ms ease, min-width 180ms ease;
+}
+
+.sidebar__collapse-btn {
+  margin-top: 8px;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--sh-xs);
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.sidebar__collapse-btn:hover {
+  background: var(--neutral-bg-subtle-hover);
+  border-color: var(--border-strong);
+  color: var(--color-primary);
+}
+
+.sidebar__collapse-icon {
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* No desktop o botão de recolher fica no rodapé da sidebar; na topbar só aparece no mobile */
+@media (min-width: 961px) {
+  .topbar__mobile-menu-btn {
+    display: none;
+  }
+
+  /* Mini-Sidebar (somente ícones quando recolhida) */
+  .app-shell--sidebar-closed .sidebar {
+    width: 68px;
+    min-width: 68px;
+  }
+
+  .app-shell--sidebar-closed .sidebar__header {
+    padding: 12px 10px 8px;
+    justify-content: center;
+  }
+
+  .app-shell--sidebar-closed .org-switcher {
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .app-shell--sidebar-closed .org-identity,
+  .app-shell--sidebar-closed .nav-section-label,
+  .app-shell--sidebar-closed .nav-item__label,
+  .app-shell--sidebar-closed .nav-item__side {
+    display: none;
+  }
+
+  .app-shell--sidebar-closed .sidebar__nav {
+    padding: 6px 10px 16px;
+  }
+
+  .app-shell--sidebar-closed .nav-section + .nav-section {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+
+  .app-shell--sidebar-closed .nav-item {
+    width: 46px;
+    height: 40px;
+    min-height: 40px;
+    padding: 0;
+    margin: 3px auto;
+    justify-content: center;
+  }
+
+  .app-shell--sidebar-closed .sidebar__footer {
+    padding: 10px 10px 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .app-shell--sidebar-closed .sidebar__collapse-btn {
+    width: 46px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  /* Páginas centralizadas e responsivas quando o menu está recolhido */
+  .app-shell--sidebar-closed .content-wrapper,
+  .app-shell--sidebar-closed .content-wrapper:has(.cofre-module),
+  .app-shell--sidebar-closed .content-wrapper:has(.audit-page),
+  .app-shell--sidebar-closed .content-wrapper:has(.srv-page) {
+    max-width: 82rem;
+    width: 100%;
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 960px) {
+  .app-shell--sidebar-closed .sidebar {
+    display: none;
+  }
+  .sidebar__collapse-btn {
+    display: none;
+  }
 }
 
 .sidebar__header {
@@ -257,8 +376,14 @@
 }
 
 .app-shell--sidebar-closed .main-content {
-  border-left: none;
-  border-top-left-radius: 0;
+  border-top-left-radius: 16px;
+}
+
+@media (max-width: 960px) {
+  .app-shell--sidebar-closed .main-content {
+    border-left: none;
+    border-top-left-radius: 0;
+  }
 }
 
 html[data-theme="dark"] .main-content {

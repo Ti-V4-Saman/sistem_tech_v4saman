@@ -9,7 +9,7 @@ import { collectServerMetrics } from './ssh.collector.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const MIGRATION_PATH = path.resolve(__dirname, '../../../../migrations/014_create_server_monitoring.sql');
 
-const MAX_CONCURRENCY = 5;
+const MAX_CONCURRENCY = 3;
 const HISTORY_KEEP_HOURS = 72;
 
 let tablesReady = false;
@@ -31,6 +31,10 @@ export async function ensureServerMonitorTables() {
   for (const stmt of statements) {
     await query(stmt);
   }
+  // Garante índice em checked_at para evitar filesort em GET /overview
+  await query(
+    `CREATE INDEX idx_server_checks_checked_at ON server_health_checks (checked_at)`
+  ).catch(() => {});
   tablesReady = true;
 }
 

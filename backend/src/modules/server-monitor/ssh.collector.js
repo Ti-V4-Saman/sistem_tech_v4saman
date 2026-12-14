@@ -11,8 +11,8 @@ import { Client as SshClient } from 'ssh2';
  *   `status: 'offline'` (nunca mascara falta de dados como servidor saudável).
  */
 
-const SSH_CONNECT_TIMEOUT_MS = 12_000;
-const SSH_EXEC_TIMEOUT_MS = 15_000;
+const SSH_CONNECT_TIMEOUT_MS = 8_000;
+const SSH_EXEC_TIMEOUT_MS = 10_000;
 
 const COLLECT_COMMAND = [
   'LC_ALL=C awk \'NR==1{print "CPU1:"$2,$3,$4,$5,$6,$7,$8,$9}\' /proc/stat',

@@ -6,7 +6,13 @@ const { Pool: PgPool } = pg;
 
 function createMysqlPool() {
   if (env.databaseUrl) {
-    return mysql.createPool({ uri: env.databaseUrl, waitForConnections: true, connectionLimit: 10 });
+    return mysql.createPool({
+      uri: env.databaseUrl,
+      waitForConnections: true,
+      connectionLimit: 25,
+      connectTimeout: 10_000,
+      enableKeepAlive: true,
+    });
   }
 
   return mysql.createPool({
@@ -16,7 +22,9 @@ function createMysqlPool() {
     password: env.db.password,
     database: env.db.database,
     waitForConnections: true,
-    connectionLimit: 10,
+    connectionLimit: 25,
+    connectTimeout: 10_000,
+    enableKeepAlive: true,
     namedPlaceholders: false,
   });
 }

@@ -54,7 +54,7 @@ serverMonitorRoutes.get(
            FROM server_health_checks
           WHERE checked_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 48 HOUR)
           ORDER BY checked_at DESC
-          LIMIT 2500`
+          LIMIT 1200`
       );
 
       for (const row of checkRows) {
@@ -137,7 +137,7 @@ serverMonitorRoutes.get(
   })
 );
 
-// Força verificação imediata (todos os servidores ativos ou um servidor específico)
+// Força verificação imediata (1 servidor síncrono; todos em background para não travar a API)
 serverMonitorRoutes.post(
   '/check-now',
   audit('server_monitor', 'check_now'),
@@ -145,8 +145,17 @@ serverMonitorRoutes.post(
     const serverId = typeof req.body?.serverId === 'string' && req.body.serverId.trim()
       ? req.body.serverId.trim()
       : null;
-    const outcome = await runMonitoringCycle({ serverId, force: true });
-    return ok(res, outcome);
+
+    if (serverId) {
+      const outcome = await runMonitoringCycle({ serverId, force: true });
+      return ok(res, outcome);
+    }
+
+    // Dispara em segundo plano para todos os servidores (evita travar conexão HTTP/Nginx)
+    runMonitoringCycle({ force: true }).catch((err) => {
+      console.error('[server-monitor] erro no check-now em segundo plano:', err.message);
+    });
+    return ok(res, { started: true, background: true }, 202);
   })
 );
 

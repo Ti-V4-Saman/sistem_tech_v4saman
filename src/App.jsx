@@ -204,10 +204,9 @@ export default function App() {
   return (
     <div className={`app-shell ${sidebarOpen ? "app-shell--sidebar-open" : "app-shell--sidebar-closed"}`}>
       {sidebarOpen && <button type="button" className="sidebar-scrim" aria-label="Fechar menu" onClick={() => setSidebarOpen(false)} />}
-      {sidebarOpen && (
-        <aside className="sidebar" aria-label="Navegação principal">
+      <aside className={`sidebar ${sidebarOpen ? "sidebar--expanded" : "sidebar--collapsed"}`} aria-label="Navegação principal">
           <div className="sidebar__header">
-            <button type="button" className="org-switcher" onClick={() => navigateTo("home")} aria-label="Ir para o início">
+            <button type="button" className="org-switcher" onClick={() => navigateTo("home")} aria-label="Ir para o início" title="TechOps — Início">
               <BrandMark compact className="org-switcher__logo" />
               <span className="org-identity"><strong>TechOps</strong><small>V4 Company Saman</small></span>
             </button>
@@ -226,6 +225,7 @@ export default function App() {
                   to={item.path}
                   className={`nav-item ${page === item.id ? 'nav-item--active' : ''}`}
                   aria-current={page === item.id ? "page" : undefined}
+                  title={!sidebarOpen ? item.label : undefined}
                   onClick={() => {
                     window.dispatchEvent(new CustomEvent("app:reset-page", { detail: item.id }));
                     if (window.matchMedia("(max-width: 960px)").matches) setSidebarOpen(false);
@@ -243,13 +243,20 @@ export default function App() {
             })}
           </nav>
           <div className="sidebar__footer">
-            <Link to="/perfil" className={`nav-item ${page === 'profile' ? 'nav-item--active' : ''}`} onClick={() => window.dispatchEvent(new CustomEvent("app:reset-page", { detail: "profile" }))}>
+            <Link
+              to="/perfil"
+              className={`nav-item ${page === 'profile' ? 'nav-item--active' : ''}`}
+              title={!sidebarOpen ? "Sua Conta" : undefined}
+              onClick={() => window.dispatchEvent(new CustomEvent("app:reset-page", { detail: "profile" }))}
+            >
               <span className="nav-item__icon"><Icons.Users /></span>
               <span className="nav-item__label">Sua Conta</span>
             </Link>
             <button
+              type="button"
               className="nav-item"
               onClick={handleLogout}
+              title={!sidebarOpen ? "Sair" : undefined}
               style={{ color: "var(--danger)" }}
             >
               <span className="nav-item__icon" style={{ color: "var(--danger)" }}>
@@ -259,34 +266,46 @@ export default function App() {
               </span>
               <span className="nav-item__label" style={{ color: "var(--danger)" }}>Sair</span>
             </button>
+            <button
+              type="button"
+              className="sidebar__collapse-btn"
+              onClick={() => setSidebarOpen(prev => !prev)}
+              aria-label={sidebarOpen ? "Recolher menu lateral" : "Expandir menu lateral"}
+              aria-expanded={sidebarOpen}
+              title={sidebarOpen ? "Recolher menu" : "Expandir menu"}
+            >
+              <span className="sidebar__collapse-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  {sidebarOpen ? (
+                    <>
+                      <path d="m11 17-5-5 5-5" />
+                      <path d="m18 17-5-5 5-5" />
+                    </>
+                  ) : (
+                    <>
+                      <path d="m13 17 5-5-5-5" />
+                      <path d="m6 17 5-5-5-5" />
+                    </>
+                  )}
+                </svg>
+              </span>
+              <span className="nav-item__label">{sidebarOpen ? "Recolher menu" : "Expandir"}</span>
+            </button>
           </div>
-        </aside>
-      )}
+      </aside>
 
       <div className="main-area">
         <header className="topbar">
           <div className="topbar__left">
             <button
               type="button"
-              className="topbar__collapse-btn"
+              className="topbar__collapse-btn topbar__mobile-menu-btn"
               onClick={() => setSidebarOpen(prev => !prev)}
-              aria-label={sidebarOpen ? "Recolher menu lateral" : "Expandir menu lateral"}
+              aria-label="Abrir menu lateral"
               aria-expanded={sidebarOpen}
-              title={sidebarOpen ? "Recolher menu" : "Expandir menu"}
+              title="Abrir menu"
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                {sidebarOpen ? (
-                  <>
-                    <path d="m11 17-5-5 5-5" />
-                    <path d="m18 17-5-5 5-5" />
-                  </>
-                ) : (
-                  <>
-                    <path d="m13 17 5-5-5-5" />
-                    <path d="m6 17 5-5-5-5" />
-                  </>
-                )}
-              </svg>
+              <Icons.Menu />
             </button>
             <div className="topbar__context">
               <span>{currentNavItem.section}</span>

@@ -323,14 +323,16 @@ export default function PageServerMonitor() {
       const res = await api.checkServersNow(serverId);
       if (res?.skipped) {
         feedback.warning("Já existe uma verificação em andamento. Aguarde alguns segundos.");
+      } else if (res?.background) {
+        feedback.info("Verificação de todos os servidores iniciada em segundo plano. A tela será atualizada automaticamente.");
+        window.setTimeout(() => void loadOverview({ silent: true }), 4000);
+        window.setTimeout(() => void loadOverview({ silent: true }), 11000);
       } else {
-        feedback.success(
-          serverId
-            ? "Servidor verificado agora."
-            : `Verificação concluída (${res?.checked ?? 0} servidor(es)).`
-        );
+        feedback.success("Servidor verificado agora.");
       }
-      await loadOverview({ silent: true });
+      if (!res?.background) {
+        await loadOverview({ silent: true });
+      }
     } catch (err) {
       feedback.error(err?.message || "Falha ao executar verificação.");
     } finally {
