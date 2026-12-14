@@ -15,24 +15,15 @@ const SSH_CONNECT_TIMEOUT_MS = 12_000;
 const SSH_EXEC_TIMEOUT_MS = 15_000;
 
 const COLLECT_COMMAND = [
-  'LC_ALL=C sh -c \'',
-  'read _ u1 n1 s1 i1 w1 q1 sq1 st1 _ < /proc/stat; ',
-  'sleep 0.4; ',
-  'read _ u2 n2 s2 i2 w2 q2 sq2 st2 _ < /proc/stat; ',
-  'echo "CPU1:$u1 $n1 $s1 $i1 $w1 $q1 $sq1 $st1"; ',
-  'echo "CPU2:$u2 $n2 $s2 $i2 $w2 q2 sq2 st2"; ',
-  'awk "/^MemTotal:/{t=\\$2} /^MemAvailable:/{a=\\$2} /^MemFree:/{f=\\$2} END{printf \\"MEM:%s %s %s\\\\n\\", t+0, a+0, f+0}" /proc/meminfo; ',
-  'df -B1 / 2>/dev/null | awk "NR==2{printf \\"DISK:%s %s\\\\n\\", \\$2, \\$3}"; ',
-  'read l1 l5 l15 _ < /proc/loadavg; echo "LOAD:$l1 $l5 $l15"; ',
-  'read up _ < /proc/uptime; echo "UPTIME:$up"; ',
-  'if command -v docker >/dev/null 2>&1; then ',
-  '  run=$(docker ps -q 2>/dev/null | wc -l | tr -d " "); ',
-  '  bad=$(docker ps --filter "status=restarting" -q 2>/dev/null | wc -l | tr -d " "); ',
-  '  unh=$(docker ps --filter "health=unhealthy" -q 2>/dev/null | wc -l | tr -d " "); ',
-  '  echo "DOCKER:$run $((bad + unh))"; ',
-  'else echo "DOCKER:-1 0"; fi',
-  '\'',
-].join('');
+  'LC_ALL=C awk \'NR==1{print "CPU1:"$2,$3,$4,$5,$6,$7,$8,$9}\' /proc/stat',
+  'sleep 1',
+  'LC_ALL=C awk \'NR==1{print "CPU2:"$2,$3,$4,$5,$6,$7,$8,$9}\' /proc/stat',
+  'LC_ALL=C awk \'/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} /^MemFree:/{f=$2} END{printf "MEM:%s %s %s\\n", t+0, a+0, f+0}\' /proc/meminfo',
+  'LC_ALL=C df -B1 / 2>/dev/null | awk \'NR==2{printf "DISK:%s %s\\n", $2, $3}\'',
+  'LC_ALL=C awk \'{print "LOAD:"$1,$2,$3}\' /proc/loadavg',
+  'LC_ALL=C awk \'{print "UPTIME:"$1}\' /proc/uptime',
+  'if command -v docker >/dev/null 2>&1; then run=$(docker ps -q 2>/dev/null | wc -l | tr -d " "); bad=$(docker ps --filter "status=restarting" -q 2>/dev/null | wc -l | tr -d " "); unh=$(docker ps --filter "health=unhealthy" -q 2>/dev/null | wc -l | tr -d " "); echo "DOCKER:$run $((bad + unh))"; else echo "DOCKER:-1 0"; fi',
+].join('; ');
 
 function parseCpu(line1, line2) {
   if (!line1 || !line2) return null;
