@@ -1,4 +1,7 @@
 import { createRequire } from 'module';
+import { fork } from 'child_process';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import cron from 'node-cron';
 import { env } from './config/env.js';
 import { createApp } from './http/app.js';
@@ -6,13 +9,31 @@ import { bootstrapAccessModel } from './modules/users/profile.service.js';
 import { syncExternalData } from './modules/integrations/sync.service.js';
 import { rescheduleServerMonitor } from './modules/server-monitor/monitor.service.js';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const EKYTE_WORKER_PATH = path.resolve(__dirname, './workers/ekyte-sync.worker.js');
 const require = createRequire(import.meta.url);
 const {
   initSchema,
   normalizeTicketDataInDb,
-  triggerSync,
   getPool,
 } = require('../../api-ekyte/src/module.js');
+
+let ekyteWorkerRunning = false;
+function runEkyteSyncInWorker(mode = 'HOURLY') {
+  if (ekyteWorkerRunning) {
+    console.log(`[ekyte-bi] Sincronização (${mode}) ignorada pois já existe uma em andamento.`);
+    return;
+  }
+  ekyteWorkerRunning = true;
+  const child = fork(EKYTE_WORKER_PATH, [mode], { stdio: 'inherit' });
+  child.on('exit', () => {
+    ekyteWorkerRunning = false;
+  });
+  child.on('error', (err) => {
+    ekyteWorkerRunning = false;
+    console.error(`[ekyte-bi] Erro ao iniciar worker (${mode}):`, err.message);
+  });
+}
 
 const app = createApp();
 
@@ -36,10 +57,8 @@ app.listen(env.port, async () => {
 
     const ekyteCron = process.env.SYNC_CRON || '0 * * * *';
     cron.schedule(ekyteCron, () => {
-      console.log(`[ekyte-bi] Disparando coleta agendada horária (${ekyteCron})...`);
-      triggerSync('HOURLY').catch((err) => {
-        console.error('[ekyte-bi] Erro na sincronização horária:', err.message);
-      });
+      console.log(`[ekyte-bi] Disparando coleta agendada horária em worker isolado (${ekyteCron})...`);
+      runEkyteSyncInWorker('HOURLY');
     });
     console.log(`[ekyte-bi] Coleta horária do eKyte agendada para rodar (${ekyteCron}).`);
 
@@ -57,10 +76,8 @@ app.listen(env.port, async () => {
         `);
 
         if (recentRuns.length === 0) {
-          console.log('[ekyte-bi] Nenhuma sincronização recente encontrada. Iniciando primeira coleta em segundo plano...');
-          triggerSync('STARTUP').catch((err) => {
-            console.error('[ekyte-bi] Falha na coleta inicial de startup:', err.message);
-          });
+          console.log('[ekyte-bi] Nenhuma sincronização recente encontrada. Iniciando primeira coleta em worker isolado...');
+          runEkyteSyncInWorker('STARTUP');
         } else {
           console.log(`[ekyte-bi] Última sincronização recente (#${recentRuns[0].id}) encontrada. Próxima coleta no ciclo de 1h.`);
         }
@@ -77,13 +94,19 @@ app.listen(env.port, async () => {
   // Inicializa o scheduler de monitoramento de servidores/droplets
   await rescheduleServerMonitor();
 
-  // Sincronização em segundo plano das integrações a cada 1 minuto
-  console.log('[sync] Iniciando agendamento de sincronização (1 minuto)...');
+  // Sincronização em segundo plano das integrações (com trava anti-sobreposição, a cada 3 minutos)
+  const externalSyncMs = Math.max(60_000, Number(process.env.EXTERNAL_SYNC_INTERVAL_MS || 3 * 60 * 1000));
+  let externalSyncRunning = false;
+  console.log(`[sync] Iniciando agendamento de sincronização (${Math.round(externalSyncMs / 1000)}s)...`);
   setInterval(async () => {
+    if (externalSyncRunning) return;
+    externalSyncRunning = true;
     try {
       await syncExternalData();
     } catch (err) {
       console.error('[sync] Erro na sincronização automática:', err.message);
+    } finally {
+      externalSyncRunning = false;
     }
-  }, 60 * 1000);
+  }, externalSyncMs);
 });
