@@ -29,6 +29,7 @@ const PAGE_LABELS = {
   '/controle': 'Área de Controle',
   '/configuracoes': 'Configurações',
   '/auditoria': 'Auditoria',
+  '/servidores': 'Monitoramento de Servidores',
   '/perfil': 'Minha Conta',
   '/sobre-nos': 'Sobre Nós',
   '/ajuda': 'Ajuda & Suporte',

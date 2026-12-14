@@ -22,6 +22,7 @@ const PageAboutUs = lazy(() => import("./pages/AboutUs/PageAboutUs"));
 const PageControlArea = lazy(() => import("./pages/ControlArea/PageControlArea"));
 const PageCofre = lazy(() => import("./pages/Cofre/PageCofre"));
 const PageAudit = lazy(() => import("./pages/Audit/PageAudit"));
+const PageServerMonitor = lazy(() => import("./pages/ServerMonitor/PageServerMonitor"));
 import LoginScreen from "./pages/Login/LoginScreen";
 import { BrandMark } from "./components/app/BrandMark";
 
@@ -36,6 +37,7 @@ const NAV = [
   { id: "alerts", path: "/alertas", label: "Alertas", section: "Operação", icon: <Icons.Bell />, isAdminOnly: true },
   { id: "control", path: "/controle", label: "Área de Controle", section: "Administração", icon: <Icons.Lock />, isAdminOnly: true },
   { id: "cofre", path: "/cofre", label: "Cofre", section: "Administração", icon: <Icons.Lock />, isAdminOnly: true },
+  { id: "servers", path: "/servidores", label: "Monitoramento Servidor", section: "Administração", icon: <Icons.Database />, isAdminOnly: true },
   { id: "settings", path: "/configuracoes", label: "Configurações", section: "Administração", icon: <Icons.Settings />, isAdminOnly: true },
   { id: "audit", path: "/auditoria", label: "Auditoria", section: "Administração", icon: <Icons.Activity />, isAdminOnly: true },
   { id: "about", path: "/sobre-nos", label: "Sobre Nós", section: "Suporte", icon: <Icons.Sparkles /> },
@@ -425,6 +427,7 @@ export default function App() {
                   <Route path="/usuarios" element={isSuperAdmin ? <Navigate to="/controle?secao=usuarios" replace /> : <div style={{ color: "var(--text-muted)", padding: "40px", textAlign: "center" }}>Acesso negado.</div>} />
                   <Route path="/perfil" element={<PageProfile session={session} onSessionUpdate={setSession} />} />
                   <Route path="/cofre" element={isSuperAdmin ? <PageCofre /> : <div style={{ color: "var(--text-muted)", padding: "40px", textAlign: "center" }}>Acesso negado.</div>} />
+                  <Route path="/servidores" element={isSuperAdmin ? <PageServerMonitor /> : <div style={{ color: "var(--text-muted)", padding: "40px", textAlign: "center" }}>Acesso negado.</div>} />
                   <Route path="/configuracoes" element={isSuperAdmin ? <PageSettings session={session} /> : <div style={{ color: "var(--text-muted)", padding: "40px", textAlign: "center" }}>Acesso negado.</div>} />
                   <Route path="/auditoria" element={isSuperAdmin ? <PageAudit /> : <div style={{ color: "var(--text-muted)", padding: "40px", textAlign: "center" }}>Acesso negado.</div>} />
                   <Route path="/controle" element={isSuperAdmin ? <PageControlArea /> : <div style={{ color: "var(--text-muted)", padding: "40px", textAlign: "center" }}>Acesso negado.</div>} />

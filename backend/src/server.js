@@ -4,6 +4,7 @@ import { env } from './config/env.js';
 import { createApp } from './http/app.js';
 import { bootstrapAccessModel } from './modules/users/profile.service.js';
 import { syncExternalData } from './modules/integrations/sync.service.js';
+import { rescheduleServerMonitor } from './modules/server-monitor/monitor.service.js';
 
 const require = createRequire(import.meta.url);
 const {
@@ -72,6 +73,9 @@ app.listen(env.port, async () => {
   } catch (ekyteErr) {
     console.error('[ekyte-bi] Erro ao inicializar módulo eKyte BI:', ekyteErr.message);
   }
+
+  // Inicializa o scheduler de monitoramento de servidores/droplets
+  await rescheduleServerMonitor();
 
   // Sincronização em segundo plano das integrações a cada 1 minuto
   console.log('[sync] Iniciando agendamento de sincronização (1 minuto)...');

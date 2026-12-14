@@ -466,6 +466,56 @@ export const api = {
     }));
   },
 
+  getServerMonitorOverview: async () => {
+    return request("/server-monitor/overview");
+  },
+
+  checkServersNow: async (serverId = null) => {
+    return request("/server-monitor/check-now", {
+      method: "POST",
+      body: JSON.stringify(serverId ? { serverId } : {}),
+    });
+  },
+
+  createMonitoredServer: async (payload) => {
+    return request("/server-monitor/servers", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateMonitoredServer: async (id, payload) => {
+    return request(`/server-monitor/servers/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  deleteMonitoredServer: async (id) => {
+    return request(`/server-monitor/servers/${id}`, {
+      method: "DELETE",
+    });
+  },
+
+  updateServerMonitorSettings: async (payload) => {
+    return request("/server-monitor/settings", {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  testServerMonitorWebhook: async () => {
+    return request("/server-monitor/settings/test-webhook", {
+      method: "POST",
+    });
+  },
+
+  resolveServerIncident: async (id) => {
+    return request(`/server-monitor/incidents/${id}/resolve`, {
+      method: "POST",
+    });
+  },
+
   getAuditLogs: async ({ limit = 150, search = "", category = "all" } = {}) => {
     const params = new URLSearchParams({ limit: String(limit), category });
     if (search.trim()) params.set("search", search.trim());

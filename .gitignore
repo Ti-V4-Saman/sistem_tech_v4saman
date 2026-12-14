@@ -113,8 +113,14 @@ dist
 *.jks
 *.keystore
 id_rsa
+id_rsa*
 id_ed25519
+id_ed25519*
 service-account*.json
+
+# Legacy scripts with hardcoded credentials (never commit)
+monitor_droplets/
+monitor_droplets.zip
 
 # Backups & local database dumps
 *.bak
