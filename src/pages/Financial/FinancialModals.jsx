@@ -49,27 +49,40 @@ export function formatUsd(val) {
   }).format(Number(val || 0));
 }
 
-export function ToolFormModal({ toolToEdit, usdBrlRate = 5.5, cardIofPercent = 4.38, onClose, onSaved }) {
+export function ToolFormModal({
+  toolToEdit,
+  responsibles = [],
+  usdBrlRate = 5.5,
+  cardIofPercent = 4.38,
+  onClose,
+  onSaved,
+}) {
   const isEdit = Boolean(toolToEdit);
   const [name, setName] = useState(toolToEdit?.name || "");
-  const [category, setCategory] = useState(toolToEdit?.category || "infra");
   const [costType, setCostType] = useState(toolToEdit?.costType || "fixed");
   const [amount, setAmount] = useState(toolToEdit?.amount !== undefined ? String(toolToEdit.amount) : "");
   const [currency, setCurrency] = useState(toolToEdit?.currency || "BRL");
   const [billingCycle, setBillingCycle] = useState(toolToEdit?.billingCycle || "monthly");
-  const [planName, setPlanName] = useState(toolToEdit?.planName || "");
   const [dueDay, setDueDay] = useState(toolToEdit?.dueDay ? String(toolToEdit.dueDay) : "10");
   const [renewalDate, setRenewalDate] = useState(toolToEdit?.renewalDate || "");
   const [paymentMethod, setPaymentMethod] = useState(toolToEdit?.paymentMethod || "credit_card");
   const [cardLast4, setCardLast4] = useState(toolToEdit?.cardLast4 || "");
-  const [cardLabel, setCardLabel] = useState(toolToEdit?.cardLabel || "");
   const [responsibleName, setResponsibleName] = useState(toolToEdit?.responsibleName || "");
+  const [responsibleUserId, setResponsibleUserId] = useState("");
   const [responsibleGchatId, setResponsibleGchatId] = useState(toolToEdit?.responsibleGchatId || "");
-  const [billingUrl, setBillingUrl] = useState(toolToEdit?.billingUrl || "");
-  const [accountEmail, setAccountEmail] = useState(toolToEdit?.accountEmail || "");
+  const [respMenuOpen, setRespMenuOpen] = useState(false);
   const [status, setStatus] = useState(toolToEdit?.status || "active");
   const [notes, setNotes] = useState(toolToEdit?.notes || "");
   const [saving, setSaving] = useState(false);
+
+  const matchedUsers = responsibles.filter((u) => {
+    const q = responsibleName.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      (u.name || "").toLowerCase().includes(q) ||
+      (u.email || "").toLowerCase().includes(q)
+    );
+  }).slice(0, 7);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -85,27 +98,34 @@ export function ToolFormModal({ toolToEdit, usdBrlRate = 5.5, cardIofPercent = 4
       ? numericAmount * usdBrlRate * (paymentMethod === "credit_card" ? 1 + cardIofPercent / 100 : 1)
       : numericAmount;
 
+  function handleSelectResponsible(user) {
+    setResponsibleName(user.name);
+    setResponsibleUserId(user.id);
+    if (user.gchatUserId) {
+      setResponsibleGchatId(user.gchatUserId);
+    } else {
+      setResponsibleGchatId("");
+    }
+    setRespMenuOpen(false);
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     setSaving(true);
     try {
       const payload = {
         name: name.trim(),
-        category,
         costType,
         amount: numericAmount,
         currency,
         billingCycle,
-        planName: planName.trim(),
         dueDay: billingCycle === "monthly" ? Number(dueDay) || 10 : null,
         renewalDate: billingCycle !== "monthly" ? renewalDate || null : null,
         paymentMethod,
         cardLast4: paymentMethod === "credit_card" ? cardLast4.replace(/\D/g, "").slice(-4) : "",
-        cardLabel: paymentMethod === "credit_card" ? cardLabel.trim() : "",
         responsibleName: responsibleName.trim(),
+        responsibleUserId: responsibleUserId || undefined,
         responsibleGchatId: responsibleGchatId.trim(),
-        billingUrl: billingUrl.trim(),
-        accountEmail: accountEmail.trim(),
         status,
         notes: notes.trim(),
       };
@@ -131,7 +151,7 @@ export function ToolFormModal({ toolToEdit, usdBrlRate = 5.5, cardIofPercent = 4
         <div className="srv-modal__header">
           <div>
             <h2>{isEdit ? `Editar ${toolToEdit.name}` : "Nova ferramenta / assinatura"}</h2>
-            <p>Cadastre custos em BRL ou USD com conversão automática, forma de pagamento e responsável.</p>
+            <p>Cadastre custos em BRL ou USD com conversão automática, vencimento e responsável.</p>
           </div>
           <button type="button" className="btn btn--ghost btn--sm" onClick={onClose} aria-label="Fechar">
             <Icons.X />
@@ -147,13 +167,13 @@ export function ToolFormModal({ toolToEdit, usdBrlRate = 5.5, cardIofPercent = 4
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Ex.: DigitalOcean, OpenAI API, Hostinger, n8n"
+                placeholder="Ex.: DigitalOcean, OpenAI API, Gupshup, Adobe"
               />
             </label>
             <label className="srv-field">
-              <span>Categoria</span>
-              <select value={category} onChange={(e) => setCategory(e.target.value)}>
-                {Object.entries(CATEGORY_LABELS).map(([k, label]) => (
+              <span>Status</span>
+              <select value={status} onChange={(e) => setStatus(e.target.value)}>
+                {Object.entries(TOOL_STATUS_LABELS).map(([k, label]) => (
                   <option key={k} value={k}>{label}</option>
                 ))}
               </select>
@@ -205,7 +225,7 @@ export function ToolFormModal({ toolToEdit, usdBrlRate = 5.5, cardIofPercent = 4
             </div>
           )}
 
-          <div className="srv-form-grid fin-grid-3">
+          <div className="srv-form-grid">
             <label className="srv-field">
               <span>Periodicidade</span>
               <select value={billingCycle} onChange={(e) => setBillingCycle(e.target.value)}>
@@ -214,15 +234,6 @@ export function ToolFormModal({ toolToEdit, usdBrlRate = 5.5, cardIofPercent = 4
                 <option value="prepaid">Recarga / Créditos (Pré-pago)</option>
                 <option value="one_time">Avulso</option>
               </select>
-            </label>
-            <label className="srv-field">
-              <span>Plano</span>
-              <input
-                type="text"
-                value={planName}
-                onChange={(e) => setPlanName(e.target.value)}
-                placeholder="Ex.: Pro, Team, Pré-pago"
-              />
             </label>
             {billingCycle === "monthly" ? (
               <label className="srv-field">
@@ -251,7 +262,7 @@ export function ToolFormModal({ toolToEdit, usdBrlRate = 5.5, cardIofPercent = 4
             )}
           </div>
 
-          <div className="srv-form-grid fin-grid-3">
+          <div className="srv-form-grid">
             <label className="srv-field">
               <span>Forma de pagamento</span>
               <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}>
@@ -260,53 +271,62 @@ export function ToolFormModal({ toolToEdit, usdBrlRate = 5.5, cardIofPercent = 4
                 ))}
               </select>
             </label>
-            {paymentMethod === "credit_card" ? (
-              <>
-                <label className="srv-field">
-                  <span>Final do cartão (4 dígitos)</span>
-                  <input
-                    type="text"
-                    maxLength={4}
-                    inputMode="numeric"
-                    value={cardLast4}
-                    onChange={(e) => setCardLast4(e.target.value.replace(/\D/g, "").slice(0, 4))}
-                    placeholder="Ex.: 4821"
-                  />
-                </label>
-                <label className="srv-field">
-                  <span>Apelido / Banco do cartão</span>
-                  <input
-                    type="text"
-                    value={cardLabel}
-                    onChange={(e) => setCardLabel(e.target.value)}
-                    placeholder="Ex.: Inter Corp, Nubank"
-                  />
-                </label>
-              </>
-            ) : (
-              <label className="srv-field" style={{ gridColumn: "span 2" }}>
-                <span>Status da assinatura</span>
-                <select value={status} onChange={(e) => setStatus(e.target.value)}>
-                  {Object.entries(TOOL_STATUS_LABELS).map(([k, label]) => (
-                    <option key={k} value={k}>{label}</option>
-                  ))}
-                </select>
+            {paymentMethod === "credit_card" && (
+              <label className="srv-field">
+                <span>Final do cartão (4 dígitos)</span>
+                <input
+                  type="text"
+                  maxLength={4}
+                  inputMode="numeric"
+                  value={cardLast4}
+                  onChange={(e) => setCardLast4(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                  placeholder="Ex.: 4821"
+                />
               </label>
             )}
           </div>
 
           <div className="srv-form-grid">
-            <label className="srv-field">
-              <span>Responsável</span>
+            <div className="srv-field fin-autocomplete">
+              <span>Responsável (usuário TechOps)</span>
               <input
                 type="text"
                 value={responsibleName}
-                onChange={(e) => setResponsibleName(e.target.value)}
-                placeholder="Ex.: Giovani Maia"
+                onFocus={() => setRespMenuOpen(true)}
+                onBlur={() => setTimeout(() => setRespMenuOpen(false), 160)}
+                onChange={(e) => {
+                  setResponsibleName(e.target.value);
+                  setResponsibleUserId("");
+                  setRespMenuOpen(true);
+                }}
+                placeholder="Digite o nome do usuário..."
+                autoComplete="off"
               />
-            </label>
+              {respMenuOpen && matchedUsers.length > 0 && (
+                <div className="fin-autocomplete__menu" role="listbox">
+                  {matchedUsers.map((u) => (
+                    <button
+                      key={u.id}
+                      type="button"
+                      className="fin-autocomplete__item"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        handleSelectResponsible(u);
+                      }}
+                    >
+                      <div>
+                        <strong>{u.name}</strong>
+                        <small>{u.email}</small>
+                      </div>
+                      {u.gchatUserId && <span className="fin-autocomplete__tag">GChat salvo</span>}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
             <label className="srv-field">
-              <span>ID Google Chat do responsável (para @menção)</span>
+              <span>ID Google Chat (salvo automaticamente no usuário)</span>
               <input
                 type="text"
                 value={responsibleGchatId}
@@ -314,37 +334,6 @@ export function ToolFormModal({ toolToEdit, usdBrlRate = 5.5, cardIofPercent = 4
                 placeholder="Ex.: 10482930192837465 (com ou sem users/)"
               />
             </label>
-          </div>
-
-          <div className="srv-form-grid fin-grid-3">
-            <label className="srv-field">
-              <span>E-mail / conta vinculada</span>
-              <input
-                type="text"
-                value={accountEmail}
-                onChange={(e) => setAccountEmail(e.target.value)}
-                placeholder="Ex.: ti@v4saman.com"
-              />
-            </label>
-            <label className="srv-field">
-              <span>Link de faturas / billing</span>
-              <input
-                type="text"
-                value={billingUrl}
-                onChange={(e) => setBillingUrl(e.target.value)}
-                placeholder="https://..."
-              />
-            </label>
-            {paymentMethod === "credit_card" && (
-              <label className="srv-field">
-                <span>Status da assinatura</span>
-                <select value={status} onChange={(e) => setStatus(e.target.value)}>
-                  {Object.entries(TOOL_STATUS_LABELS).map(([k, label]) => (
-                    <option key={k} value={k}>{label}</option>
-                  ))}
-                </select>
-              </label>
-            )}
           </div>
 
           <label className="srv-field">

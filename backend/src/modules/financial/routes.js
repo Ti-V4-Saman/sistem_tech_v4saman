@@ -67,6 +67,41 @@ function sanitizeDateIso(raw) {
   return str;
 }
 
+async function syncUserGchatId({ responsibleUserId, responsibleName, responsibleGchatId }) {
+  const normGchat = normalizeGchatUserId(responsibleGchatId);
+  let targetUser = null;
+
+  if (responsibleUserId) {
+    const { rows } = await query(
+      `SELECT id, name, gchat_user_id FROM users WHERE id = ? LIMIT 1`,
+      [String(responsibleUserId).trim()]
+    ).catch(() => ({ rows: [] }));
+    targetUser = rows[0] || null;
+  } else if (responsibleName) {
+    const { rows } = await query(
+      `SELECT id, name, gchat_user_id FROM users WHERE LOWER(name) = LOWER(?) LIMIT 1`,
+      [String(responsibleName).trim()]
+    ).catch(() => ({ rows: [] }));
+    targetUser = rows[0] || null;
+  }
+
+  if (!targetUser) return normGchat || null;
+
+  if (normGchat) {
+    if (targetUser.gchat_user_id !== normGchat) {
+      await query(`UPDATE users SET gchat_user_id = ? WHERE id = ?`, [normGchat, targetUser.id]).catch(() => {});
+    }
+    // Preenche automaticamente outras ferramentas desse mesmo responsável que estavam sem ID
+    await query(
+      `UPDATE fin_tools SET responsible_gchat_id = ? WHERE LOWER(responsible_name) = LOWER(?) AND (responsible_gchat_id IS NULL OR responsible_gchat_id = '')`,
+      [normGchat, targetUser.name]
+    ).catch(() => {});
+    return normGchat;
+  }
+
+  return targetUser.gchat_user_id || null;
+}
+
 export const financialRoutes = Router();
 financialRoutes.use(authenticate, requireSuperAdmin);
 
@@ -121,7 +156,11 @@ financialRoutes.post(
     const cardLabel =
       paymentMethod === 'credit_card' ? String(body.cardLabel || '').trim().slice(0, 80) || null : null;
     const responsibleName = String(body.responsibleName || '').trim().slice(0, 120) || null;
-    const responsibleGchatId = normalizeGchatUserId(body.responsibleGchatId) || null;
+    const responsibleGchatId = await syncUserGchatId({
+      responsibleUserId: body.responsibleUserId,
+      responsibleName,
+      responsibleGchatId: body.responsibleGchatId,
+    });
     const billingUrl = sanitizeSafeUrl(body.billingUrl);
     const accountEmail = String(body.accountEmail || '').trim().slice(0, 180) || null;
     const status = VALID_TOOL_STATUS.has(body.status) ? body.status : 'active';
@@ -222,8 +261,12 @@ financialRoutes.patch(
         ? String(body.responsibleName || '').trim().slice(0, 120) || null
         : cur.responsible_name;
     const responsibleGchatId =
-      body.responsibleGchatId !== undefined
-        ? normalizeGchatUserId(body.responsibleGchatId) || null
+      body.responsibleGchatId !== undefined || body.responsibleUserId !== undefined
+        ? await syncUserGchatId({
+            responsibleUserId: body.responsibleUserId,
+            responsibleName,
+            responsibleGchatId: body.responsibleGchatId,
+          })
         : cur.responsible_gchat_id;
     const billingUrl =
       body.billingUrl !== undefined ? sanitizeSafeUrl(body.billingUrl) : cur.billing_url;

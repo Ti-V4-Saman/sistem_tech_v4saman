@@ -147,6 +147,9 @@ export async function ensureFinancialTables() {
     await query(stmt);
   }
 
+  // Garante coluna gchat_user_id na tabela users para autocomplete de responsáveis
+  await query(`ALTER TABLE users ADD COLUMN gchat_user_id VARCHAR(120) NULL`).catch(() => {});
+
   // Importa automaticamente registros legados de sa_financial_control se fin_tools ainda estiver vazia
   try {
     const { rows: countRows } = await query(`SELECT COUNT(*) AS total FROM fin_tools`);
@@ -660,9 +663,24 @@ export async function buildFinancialOverview(monthKeyInput) {
     };
   });
 
+  const { rows: userRows } = await query(
+    `SELECT id, name, email, gchat_user_id
+       FROM users
+      WHERE status = 'active'
+      ORDER BY name ASC`
+  ).catch(() => ({ rows: [] }));
+
+  const responsibles = userRows.map((u) => ({
+    id: u.id,
+    name: u.name,
+    email: u.email,
+    gchatUserId: u.gchat_user_id || '',
+  }));
+
   return {
     month: monthKey,
     settings: toSettingsDto(settings),
+    responsibles,
     summary: {
       totalExpectedBrl: Number(totalExpectedBrl.toFixed(2)),
       totalExpectedUsd: Number(totalExpectedUsd.toFixed(2)),

@@ -6,7 +6,6 @@ import { feedback } from "../../components/ui/FeedbackProvider";
 import { CardGridSkeleton } from "../../components/ui/Skeleton";
 import {
   BILLING_CYCLE_LABELS,
-  CATEGORY_LABELS,
   ConfirmPaymentModal,
   PAYMENT_METHOD_LABELS,
   RechargeModal,
@@ -68,8 +67,6 @@ function exportMonthCsv(entries, recharges, month) {
     "Competencia",
     "Origem",
     "Ferramenta",
-    "Categoria",
-    "Plano / Obs",
     "Moeda",
     "Valor Original",
     "Valor BRL",
@@ -79,13 +76,12 @@ function exportMonthCsv(entries, recharges, month) {
     "Responsavel",
     "Status",
     "NF Recebida",
+    "Observacoes",
   ];
   const entryRows = entries.map((e) => [
     month,
     e.costType === "variable" ? "Assinatura (Variavel)" : "Assinatura",
     e.name,
-    CATEGORY_LABELS[e.category] || e.category,
-    e.planName || "",
     e.currency,
     e.isPaid && e.paidAmount !== null ? e.paidAmount : e.expectedAmount,
     e.effectiveBrl,
@@ -95,13 +91,12 @@ function exportMonthCsv(entries, recharges, month) {
     e.responsibleName || "",
     e.isPaid ? "Pago" : e.status === "overdue" ? "Atrasado" : "Pendente",
     e.invoiceReceived ? "Sim" : "Nao",
+    e.notes || "",
   ]);
   const rechargeRows = (recharges || []).map((r) => [
     month,
     "Recarga / Creditos",
     r.toolName,
-    CATEGORY_LABELS[r.category] || r.category,
-    r.notes || "",
     r.currency,
     r.amount,
     r.amountBrl,
@@ -111,6 +106,7 @@ function exportMonthCsv(entries, recharges, month) {
     r.responsibleName || "",
     "Pago",
     r.invoiceReceived ? "Sim" : "Nao",
+    r.notes || "",
   ]);
   const csv = [headers, ...entryRows, ...rechargeRows]
     .map((line) => line.map((cell) => `"${String(cell ?? "").replace(/"/g, '""')}"`).join(";"))
@@ -202,10 +198,8 @@ export default function PageFinancial() {
       if (!q) return true;
       return (
         e.name.toLowerCase().includes(q) ||
-        (e.planName || "").toLowerCase().includes(q) ||
         (e.responsibleName || "").toLowerCase().includes(q) ||
-        (e.cardLast4 || "").includes(q) ||
-        (CATEGORY_LABELS[e.category] || "").toLowerCase().includes(q)
+        (e.cardLast4 || "").includes(q)
       );
     });
   }, [entries, search, statusFilter, methodFilter]);
@@ -216,10 +210,8 @@ export default function PageFinancial() {
     return tools.filter(
       (t) =>
         t.name.toLowerCase().includes(q) ||
-        (t.planName || "").toLowerCase().includes(q) ||
         (t.responsibleName || "").toLowerCase().includes(q) ||
-        (t.cardLast4 || "").includes(q) ||
-        (CATEGORY_LABELS[t.category] || "").toLowerCase().includes(q)
+        (t.cardLast4 || "").includes(q)
     );
   }, [tools, search]);
 
@@ -643,7 +635,7 @@ export default function PageFinancial() {
                   <table className="audit-table fin-table">
                     <thead>
                       <tr>
-                        <th>Ferramenta / Plano</th>
+                        <th>Ferramenta</th>
                         <th>Vencimento</th>
                         <th>Pagamento</th>
                         <th>Responsável</th>
@@ -661,11 +653,9 @@ export default function PageFinancial() {
                             <td>
                               <div className="fin-cell-tool">
                                 <strong>{entry.name}</strong>
-                                <span className="fin-cell-sub">
-                                  {CATEGORY_LABELS[entry.category] || entry.category}
-                                  {entry.planName ? ` • ${entry.planName}` : ""}
-                                  {entry.costType === "variable" ? " • Variável" : ""}
-                                </span>
+                                {entry.costType === "variable" && (
+                                  <span className="fin-cell-sub">Custo variável / médio</span>
+                                )}
                               </div>
                             </td>
                             <td className="tabular-nums">
@@ -677,14 +667,11 @@ export default function PageFinancial() {
                               </div>
                             </td>
                             <td>
-                              <div className="fin-cell-tool">
-                                <span>
-                                  {entry.paymentMethod === "credit_card"
-                                    ? `Cartão${entry.cardLast4 ? ` •••• ${entry.cardLast4}` : ""}`
-                                    : PAYMENT_METHOD_LABELS[entry.paymentMethod] || entry.paymentMethod}
-                                </span>
-                                {entry.cardLabel && <span className="fin-cell-sub">{entry.cardLabel}</span>}
-                              </div>
+                              <span>
+                                {entry.paymentMethod === "credit_card"
+                                  ? `Cartão${entry.cardLast4 ? ` •••• ${entry.cardLast4}` : ""}`
+                                  : PAYMENT_METHOD_LABELS[entry.paymentMethod] || entry.paymentMethod}
+                              </span>
                             </td>
                             <td>
                               <div className="fin-cell-tool">
@@ -812,10 +799,7 @@ export default function PageFinancial() {
                             <tr key={rec.id}>
                               <td className="tabular-nums">{formatDateBr(rec.rechargedAt)}</td>
                               <td>
-                                <div className="fin-cell-tool">
-                                  <strong>{rec.toolName}</strong>
-                                  <span className="fin-cell-sub">{CATEGORY_LABELS[rec.category] || rec.category}</span>
-                                </div>
+                                <strong>{rec.toolName}</strong>
                               </td>
                               <td>
                                 {rec.paymentMethod === "credit_card"
@@ -893,7 +877,7 @@ export default function PageFinancial() {
                 </div>
               </article>
 
-              <article className="fin-panel">
+              <article className="fin-panel fin-panel--wide">
                 <div className="fin-panel__head">
                   <div>
                     <h3>Conferência por Cartão / Forma</h3>
@@ -914,39 +898,6 @@ export default function PageFinancial() {
                           </div>
                           <div className="fin-breakdown-item__sub tabular-nums">
                             <span>{pm.count} {pm.count === 1 ? "conta" : "contas"} • Pago {formatBrl(pm.paidBrl)}</span>
-                            <span>{pct.toFixed(0)}%</span>
-                          </div>
-                          <div className="fin-progress-track">
-                            <span style={{ width: `${Math.min(100, pct)}%` }} />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </article>
-
-              <article className="fin-panel">
-                <div className="fin-panel__head">
-                  <div>
-                    <h3>Gastos por Categoria</h3>
-                    <p>Distribuição do investimento mensal por área técnica.</p>
-                  </div>
-                </div>
-                {(data?.byCategory || []).length === 0 ? (
-                  <p className="fin-empty-muted">Sem lançamentos neste mês.</p>
-                ) : (
-                  <div className="fin-breakdown-list">
-                    {(data?.byCategory || []).map((cat) => {
-                      const pct = summary.totalExpectedBrl > 0 ? (cat.totalBrl / summary.totalExpectedBrl) * 100 : 0;
-                      return (
-                        <div key={cat.category} className="fin-breakdown-item">
-                          <div className="fin-breakdown-item__top">
-                            <strong>{CATEGORY_LABELS[cat.category] || cat.category}</strong>
-                            <span className="tabular-nums">{formatBrl(cat.totalBrl)}</span>
-                          </div>
-                          <div className="fin-breakdown-item__sub tabular-nums">
-                            <span>{cat.count} {cat.count === 1 ? "ferramenta" : "ferramentas"}</span>
                             <span>{pct.toFixed(0)}%</span>
                           </div>
                           <div className="fin-progress-track">
@@ -1002,10 +953,9 @@ export default function PageFinancial() {
                           <td>
                             <div className="fin-cell-tool">
                               <strong>{t.name}</strong>
-                              <span className="fin-cell-sub">
-                                {CATEGORY_LABELS[t.category] || t.category}
-                                {t.planName ? ` • ${t.planName}` : ""}
-                              </span>
+                              {t.costType === "variable" && (
+                                <span className="fin-cell-sub">Custo variável / médio</span>
+                              )}
                             </div>
                           </td>
                           <td className="tabular-nums">
@@ -1065,18 +1015,6 @@ export default function PageFinancial() {
                                 >
                                   + Recarga
                                 </button>
-                              )}
-                              {t.billingUrl && (
-                                <a
-                                  href={t.billingUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="srv-icon-btn"
-                                  title="Abrir portal de faturamento"
-                                  aria-label={`Abrir billing ${t.name}`}
-                                >
-                                  <Icons.ExternalLink />
-                                </a>
                               )}
                               <button
                                 type="button"
@@ -1153,10 +1091,7 @@ export default function PageFinancial() {
                             <tr key={rec.id}>
                               <td className="tabular-nums">{formatDateBr(rec.rechargedAt)}</td>
                               <td>
-                                <div className="fin-cell-tool">
-                                  <strong>{rec.toolName}</strong>
-                                  <span className="fin-cell-sub">{CATEGORY_LABELS[rec.category] || rec.category}</span>
-                                </div>
+                                <strong>{rec.toolName}</strong>
                               </td>
                               <td>
                                 {rec.paymentMethod === "credit_card"
@@ -1359,6 +1294,7 @@ export default function PageFinancial() {
       {toolModalOpen && (
         <ToolFormModal
           toolToEdit={editingTool}
+          responsibles={data?.responsibles || []}
           usdBrlRate={settings?.usdBrlRate || 5.5}
           cardIofPercent={settings?.cardIofPercent ?? 4.38}
           onClose={() => {
