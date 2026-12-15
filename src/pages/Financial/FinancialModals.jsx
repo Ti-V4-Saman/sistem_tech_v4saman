@@ -126,7 +126,7 @@ export function ToolFormModal({ toolToEdit, usdBrlRate = 5.5, cardIofPercent = 4
   }
 
   return (
-    <div className="srv-modal-backdrop" onClick={onClose}>
+    <div className="srv-modal-overlay" onClick={onClose}>
       <div className="srv-modal fin-modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
         <div className="srv-modal__header">
           <div>
@@ -430,7 +430,7 @@ export function ConfirmPaymentModal({ entry, month, usdBrlRate = 5.5, cardIofPer
   }
 
   return (
-    <div className="srv-modal-backdrop" onClick={onClose}>
+    <div className="srv-modal-overlay" onClick={onClose}>
       <div className="srv-modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
         <div className="srv-modal__header">
           <div>
@@ -628,7 +628,7 @@ export function RechargeModal({ tools, initialToolId = "", usdBrlRate = 5.5, car
   }
 
   return (
-    <div className="srv-modal-backdrop" onClick={onClose}>
+    <div className="srv-modal-overlay" onClick={onClose}>
       <div className="srv-modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
         <div className="srv-modal__header">
           <div>
