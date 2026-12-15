@@ -456,6 +456,7 @@ export function ApiKeysWorkspace({ onNotify }: ApiKeysWorkspaceProps) {
   const [statusFilter, setStatusFilter] = useState<'all' | ApiKeyStatus>('all');
 
   const [revealedMap, setRevealedMap] = useState<Record<string, RevealedApiKeyDto>>({});
+  const [revealedNotesMap, setRevealedNotesMap] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [editingItem, setEditingItem] = useState<ApiKeySummaryDto | null>(null);
@@ -516,6 +517,35 @@ export function ApiKeysWorkspace({ onNotify }: ApiKeysWorkspaceProps) {
     } catch (err) {
       onNotify(
         err instanceof ApiClientError ? err.message : 'Não foi possível revelar a chave.',
+        'error',
+      );
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleToggleNotes(id: string) {
+    if (revealedNotesMap[id] !== undefined) {
+      setRevealedNotesMap((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+      return;
+    }
+
+    if (revealedMap[id]) {
+      setRevealedNotesMap((prev) => ({ ...prev, [id]: revealedMap[id].notes }));
+      return;
+    }
+
+    setBusyId(id);
+    try {
+      const revealed = await apiClient.revealApiKey(id);
+      setRevealedNotesMap((prev) => ({ ...prev, [id]: revealed.notes }));
+    } catch (err) {
+      onNotify(
+        err instanceof ApiClientError ? err.message : 'Não foi possível carregar as observações.',
         'error',
       );
     } finally {
@@ -862,21 +892,38 @@ export function ApiKeysWorkspace({ onNotify }: ApiKeysWorkspaceProps) {
 
                 {item.hasNotes && (
                   <div>
-                    {revealed ? (
+                    {revealedNotesMap[item.id] !== undefined ? (
                       <div className="notes-box">
                         <div
                           style={{
-                            fontSize: '0.7rem',
-                            fontWeight: 600,
-                            textTransform: 'uppercase',
-                            letterSpacing: '0.05em',
-                            color: 'var(--ink-muted)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: '0.5rem',
                             marginBottom: '0.25rem',
                           }}
                         >
-                          Observações / Escopos
+                          <span
+                            style={{
+                              fontSize: '0.7rem',
+                              fontWeight: 600,
+                              textTransform: 'uppercase',
+                              letterSpacing: '0.05em',
+                              color: 'var(--ink-muted)',
+                            }}
+                          >
+                            Observações / Escopos
+                          </span>
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-sm"
+                            style={{ minHeight: 'auto', padding: '0.15rem 0.45rem' }}
+                            onClick={() => void handleToggleNotes(item.id)}
+                          >
+                            Ocultar
+                          </button>
                         </div>
-                        {revealed.notes}
+                        {revealedNotesMap[item.id]}
                       </div>
                     ) : (
                       <button
@@ -884,10 +931,10 @@ export function ApiKeysWorkspace({ onNotify }: ApiKeysWorkspaceProps) {
                         className="btn btn-ghost btn-sm"
                         style={{ paddingLeft: 0 }}
                         disabled={isBusy}
-                        onClick={() => void handleRevealOrHide(item.id)}
+                        onClick={() => void handleToggleNotes(item.id)}
                       >
                         <NoteIcon size={14} />
-                        Ver observações criptografadas
+                        Ver observações
                       </button>
                     )}
                   </div>

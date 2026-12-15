@@ -128,6 +128,9 @@ export interface VaultCredentialSummaryDto {
   twoFactorType: TwoFactorType | null;
   twoFactorLocation: string;
   hasTwoFactorSecret: boolean;
+  isExclusive: boolean;
+  createdByEmail: string;
+  createdByName: string;
   createdAt: string;
   updatedAt: string;
 }

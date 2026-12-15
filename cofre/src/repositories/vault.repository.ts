@@ -34,6 +34,9 @@ interface VaultCredentialRow {
   two_factor_type: string | null;
   two_factor_location: string;
   encrypted_two_factor_secret: string;
+  is_exclusive: number;
+  created_by_email: string;
+  created_by_name: string;
   created_at: string;
   updated_at: string;
 }
@@ -74,6 +77,9 @@ function mapCredential(row: VaultCredentialRow): VaultCredentialRecord {
     twoFactorType: (row.two_factor_type as TwoFactorType | null) ?? null,
     twoFactorLocation: row.two_factor_location,
     encryptedTwoFactorSecret: row.encrypted_two_factor_secret,
+    isExclusive: row.is_exclusive === 1,
+    createdByEmail: row.created_by_email ?? '',
+    createdByName: row.created_by_name ?? '',
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -82,37 +88,86 @@ function mapCredential(row: VaultCredentialRow): VaultCredentialRecord {
 export class VaultRepository {
   constructor(private readonly db: DatabaseSync) {}
 
-  listAppsByOwner(ownerId: string, limit = 100): VaultAppWithCount[] {
+  listAppsByOwner(
+    ownerId: string,
+    limit = 100,
+    viewerEmail?: string,
+    isGeneralAdmin = true,
+  ): VaultAppWithCount[] {
     const safeLimit = Math.max(1, Math.min(100, limit));
+    if (isGeneralAdmin || !viewerEmail) {
+      const rows = this.db
+        .prepare(
+          `SELECT a.*,
+                  COUNT(c.id) AS credential_count,
+                  COALESCE(SUM(CASE WHEN c.has_two_factor = 1 THEN 1 ELSE 0 END), 0) AS two_factor_count
+           FROM vault_apps a
+           LEFT JOIN vault_credentials c ON c.app_id = a.id AND c.owner_id = a.owner_id
+           WHERE a.owner_id = ?
+           GROUP BY a.id
+           ORDER BY a.is_favorite DESC, lower(a.name) ASC
+           LIMIT ?`,
+        )
+        .all(ownerId, safeLimit) as unknown as VaultAppRow[];
+      return rows.map(mapAppWithCount);
+    }
+
     const rows = this.db
       .prepare(
         `SELECT a.*,
                 COUNT(c.id) AS credential_count,
                 COALESCE(SUM(CASE WHEN c.has_two_factor = 1 THEN 1 ELSE 0 END), 0) AS two_factor_count
          FROM vault_apps a
-         LEFT JOIN vault_credentials c ON c.app_id = a.id AND c.owner_id = a.owner_id
+         LEFT JOIN vault_credentials c
+           ON c.app_id = a.id
+          AND c.owner_id = a.owner_id
+          AND (c.is_exclusive = 0 OR lower(c.created_by_email) = lower(?))
          WHERE a.owner_id = ?
          GROUP BY a.id
          ORDER BY a.is_favorite DESC, lower(a.name) ASC
          LIMIT ?`,
       )
-      .all(ownerId, safeLimit) as unknown as VaultAppRow[];
+      .all(viewerEmail, ownerId, safeLimit) as unknown as VaultAppRow[];
     return rows.map(mapAppWithCount);
   }
 
-  findAppByIdAndOwner(appId: string, ownerId: string): VaultAppWithCount | null {
+  findAppByIdAndOwner(
+    appId: string,
+    ownerId: string,
+    viewerEmail?: string,
+    isGeneralAdmin = true,
+  ): VaultAppWithCount | null {
+    if (isGeneralAdmin || !viewerEmail) {
+      const row = this.db
+        .prepare(
+          `SELECT a.*,
+                  COUNT(c.id) AS credential_count,
+                  COALESCE(SUM(CASE WHEN c.has_two_factor = 1 THEN 1 ELSE 0 END), 0) AS two_factor_count
+           FROM vault_apps a
+           LEFT JOIN vault_credentials c ON c.app_id = a.id AND c.owner_id = a.owner_id
+           WHERE a.id = ? AND a.owner_id = ?
+           GROUP BY a.id
+           LIMIT 1`,
+        )
+        .get(appId, ownerId) as VaultAppRow | undefined;
+      return row ? mapAppWithCount(row) : null;
+    }
+
     const row = this.db
       .prepare(
         `SELECT a.*,
                 COUNT(c.id) AS credential_count,
                 COALESCE(SUM(CASE WHEN c.has_two_factor = 1 THEN 1 ELSE 0 END), 0) AS two_factor_count
          FROM vault_apps a
-         LEFT JOIN vault_credentials c ON c.app_id = a.id AND c.owner_id = a.owner_id
+         LEFT JOIN vault_credentials c
+           ON c.app_id = a.id
+          AND c.owner_id = a.owner_id
+          AND (c.is_exclusive = 0 OR lower(c.created_by_email) = lower(?))
          WHERE a.id = ? AND a.owner_id = ?
          GROUP BY a.id
          LIMIT 1`,
       )
-      .get(appId, ownerId) as VaultAppRow | undefined;
+      .get(viewerEmail, appId, ownerId) as VaultAppRow | undefined;
     return row ? mapAppWithCount(row) : null;
   }
 
@@ -217,8 +272,9 @@ export class VaultRepository {
         `INSERT INTO vault_credentials (
           id, app_id, owner_id, label, url, login, encrypted_password, encrypted_notes,
           has_two_factor, two_factor_type, two_factor_location, encrypted_two_factor_secret,
+          is_exclusive, created_by_email, created_by_name,
           created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         record.id,
@@ -233,6 +289,9 @@ export class VaultRepository {
         record.twoFactorType,
         record.twoFactorLocation,
         record.encryptedTwoFactorSecret,
+        record.isExclusive ? 1 : 0,
+        record.createdByEmail,
+        record.createdByName,
         record.createdAt,
         record.updatedAt,
       );
@@ -251,6 +310,9 @@ export class VaultRepository {
       twoFactorType: TwoFactorType | null;
       twoFactorLocation: string;
       encryptedTwoFactorSecret: string;
+      isExclusive: boolean;
+      createdByEmail: string;
+      createdByName: string;
       updatedAt: string;
     },
   ): boolean {
@@ -259,7 +321,8 @@ export class VaultRepository {
         `UPDATE vault_credentials
          SET label = ?, url = ?, login = ?, encrypted_password = ?, encrypted_notes = ?,
              has_two_factor = ?, two_factor_type = ?, two_factor_location = ?,
-             encrypted_two_factor_secret = ?, updated_at = ?
+             encrypted_two_factor_secret = ?, is_exclusive = ?, created_by_email = ?,
+             created_by_name = ?, updated_at = ?
          WHERE id = ? AND owner_id = ?`,
       )
       .run(
@@ -272,6 +335,9 @@ export class VaultRepository {
         fields.twoFactorType,
         fields.twoFactorLocation,
         fields.encryptedTwoFactorSecret,
+        fields.isExclusive ? 1 : 0,
+        fields.createdByEmail,
+        fields.createdByName,
         fields.updatedAt,
         credentialId,
         ownerId,

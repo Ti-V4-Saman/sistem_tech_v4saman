@@ -301,6 +301,7 @@ export const apiClient = {
       twoFactorType: TwoFactorType | null;
       twoFactorLocation: string;
       twoFactorSecret: string;
+      isExclusive?: boolean;
     },
   ) =>
     request<VaultCredentialSummaryDto>(
@@ -323,6 +324,7 @@ export const apiClient = {
       twoFactorType: TwoFactorType | null;
       twoFactorLocation: string;
       twoFactorSecret?: string;
+      isExclusive?: boolean;
     },
   ) =>
     request<VaultCredentialSummaryDto>(

@@ -11,6 +11,19 @@ export function canAccessVaultApp<T extends VaultAppRecord>(
 export function canAccessVaultCredential(
   actor: AuthActor,
   credential: VaultCredentialRecord | null,
+  sharedOwnerEmail?: string,
 ): credential is VaultCredentialRecord {
-  return Boolean(credential && credential.ownerId === actor.userId);
+  if (!credential || credential.ownerId !== actor.userId) {
+    return false;
+  }
+  if (!credential.isExclusive) {
+    return true;
+  }
+  const actorEmail = actor.email.trim().toLowerCase();
+  const creatorEmail = credential.createdByEmail.trim().toLowerCase();
+  const generalAdminEmail = sharedOwnerEmail?.trim().toLowerCase() ?? '';
+  if (generalAdminEmail && actorEmail === generalAdminEmail) {
+    return true;
+  }
+  return Boolean(creatorEmail && actorEmail === creatorEmail);
 }

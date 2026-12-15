@@ -81,6 +81,7 @@ const baseCredentialObject = z
     twoFactorType: z.enum(TWO_FACTOR_TYPES).nullable().optional().default(null),
     twoFactorLocation: z.string().trim().max(240).optional().default(''),
     twoFactorSecret: z.string().trim().max(2000).optional().default(''),
+    isExclusive: z.boolean().optional().default(false),
   })
   .strict();
 
@@ -105,6 +106,7 @@ export const updateVaultCredentialInputSchema = z
     twoFactorType: z.enum(TWO_FACTOR_TYPES).nullable().optional().default(null),
     twoFactorLocation: z.string().trim().max(240).optional().default(''),
     twoFactorSecret: z.string().trim().max(2000).optional(),
+    isExclusive: z.boolean().optional(),
   })
   .strict()
   .superRefine((data, ctx) => {
@@ -147,6 +149,9 @@ export interface VaultCredentialSummaryDto {
   twoFactorType: TwoFactorType | null;
   twoFactorLocation: string;
   hasTwoFactorSecret: boolean;
+  isExclusive: boolean;
+  createdByEmail: string;
+  createdByName: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -190,6 +195,9 @@ export function toVaultCredentialSummaryDto(
     twoFactorType: record.hasTwoFactor ? record.twoFactorType : null,
     twoFactorLocation: record.hasTwoFactor ? record.twoFactorLocation : '',
     hasTwoFactorSecret: record.hasTwoFactor && Boolean(record.encryptedTwoFactorSecret),
+    isExclusive: Boolean(record.isExclusive),
+    createdByEmail: record.createdByEmail || '',
+    createdByName: record.createdByName || '',
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
   };

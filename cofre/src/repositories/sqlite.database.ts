@@ -115,6 +115,9 @@ function initializeSchema(db: DatabaseSync): void {
       two_factor_type TEXT CHECK (two_factor_type IS NULL OR two_factor_type IN ('authenticator_app', 'sms', 'email', 'hardware_key', 'recovery_codes', 'other')),
       two_factor_location TEXT NOT NULL DEFAULT '',
       encrypted_two_factor_secret TEXT NOT NULL DEFAULT '',
+      is_exclusive INTEGER NOT NULL DEFAULT 0,
+      created_by_email TEXT NOT NULL DEFAULT '',
+      created_by_name TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL,
       FOREIGN KEY (app_id) REFERENCES vault_apps(id) ON DELETE CASCADE,
@@ -146,4 +149,20 @@ function initializeSchema(db: DatabaseSync): void {
 
     CREATE INDEX IF NOT EXISTS idx_vault_api_keys_owner_id ON vault_api_keys(owner_id);
   `);
+
+  // Migração idempotente para bancos cofre.db já existentes
+  const credCols = db
+    .prepare('PRAGMA table_info(vault_credentials)')
+    .all() as Array<{ name: string }>;
+  const existingCols = new Set(credCols.map((col) => col.name));
+
+  if (!existingCols.has('is_exclusive')) {
+    db.exec('ALTER TABLE vault_credentials ADD COLUMN is_exclusive INTEGER NOT NULL DEFAULT 0');
+  }
+  if (!existingCols.has('created_by_email')) {
+    db.exec("ALTER TABLE vault_credentials ADD COLUMN created_by_email TEXT NOT NULL DEFAULT ''");
+  }
+  if (!existingCols.has('created_by_name')) {
+    db.exec("ALTER TABLE vault_credentials ADD COLUMN created_by_name TEXT NOT NULL DEFAULT ''");
+  }
 }

@@ -591,6 +591,7 @@ function CredentialForm({
     credentialToEdit?.twoFactorLocation ?? '',
   );
   const [twoFactorSecret, setTwoFactorSecret] = useState('');
+  const [isExclusive, setIsExclusive] = useState(credentialToEdit?.isExclusive ?? false);
   const [loadingSecrets, setLoadingSecrets] = useState(isEdit);
   const [generating, setGenerating] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -672,6 +673,7 @@ function CredentialForm({
           twoFactorType: hasTwoFactor ? twoFactorType : null,
           twoFactorLocation: hasTwoFactor ? twoFactorLocation : '',
           twoFactorSecret: hasTwoFactor ? twoFactorSecret : '',
+          isExclusive,
         });
         onSaved(true);
       } else {
@@ -685,6 +687,7 @@ function CredentialForm({
           twoFactorType: hasTwoFactor ? twoFactorType : null,
           twoFactorLocation: hasTwoFactor ? twoFactorLocation : '',
           twoFactorSecret: hasTwoFactor ? twoFactorSecret : '',
+          isExclusive,
         });
         onSaved(false);
       }
@@ -908,6 +911,20 @@ function CredentialForm({
             </div>
           )}
         </div>
+
+        <div className="twofa-panel-form">
+          <label className="toggle-label" style={{ color: 'var(--ink-primary)', fontWeight: 600 }}>
+            <input
+              type="checkbox"
+              checked={isExclusive}
+              onChange={(e) => setIsExclusive(e.target.checked)}
+            />
+            <span>Senha exclusiva (pessoal)</span>
+          </label>
+          <p className="field-hint">
+            Quando marcada, esta credencial (login e senha) fica visível somente para você e para o administrador geral do sistema. O aplicativo continua compartilhado.
+          </p>
+        </div>
       </div>
 
       <div className="modal-footer">
@@ -948,6 +965,7 @@ export function AppCredentialsModal({
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [revealedMap, setRevealedMap] = useState<Record<string, RevealedCredentialDto>>({});
+  const [revealedNotesMap, setRevealedNotesMap] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const loadCredentials = useCallback(async () => {
@@ -995,6 +1013,35 @@ export function AppCredentialsModal({
     } catch (err) {
       onNotify(
         err instanceof ApiClientError ? err.message : 'Falha ao revelar credencial.',
+        'error',
+      );
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleToggleNotes(credentialId: string) {
+    if (revealedNotesMap[credentialId] !== undefined) {
+      setRevealedNotesMap((prev) => {
+        const next = { ...prev };
+        delete next[credentialId];
+        return next;
+      });
+      return;
+    }
+
+    if (revealedMap[credentialId]) {
+      setRevealedNotesMap((prev) => ({ ...prev, [credentialId]: revealedMap[credentialId].notes }));
+      return;
+    }
+
+    setBusyId(credentialId);
+    try {
+      const revealed = await apiClient.revealVaultCredential(credentialId);
+      setRevealedNotesMap((prev) => ({ ...prev, [credentialId]: revealed.notes }));
+    } catch (err) {
+      onNotify(
+        err instanceof ApiClientError ? err.message : 'Falha ao carregar observações.',
         'error',
       );
     } finally {
@@ -1273,6 +1320,15 @@ export function AppCredentialsModal({
                               ) : (
                                 <span className="badge badge-neutral">Sem 2FA</span>
                               )}
+                              {cred.isExclusive && (
+                                <span
+                                  className="badge badge-warning"
+                                  title={`Visível somente para ${cred.createdByEmail || 'o criador'} e administrador geral`}
+                                >
+                                  <ShieldIcon size={12} />
+                                  Exclusiva{cred.createdByName || cred.createdByEmail ? ` • ${cred.createdByName || cred.createdByEmail}` : ''}
+                                </span>
+                              )}
                               {cred.hasNotes && (
                                 <span className="badge badge-neutral">
                                   <NoteIcon size={12} />
@@ -1464,21 +1520,38 @@ export function AppCredentialsModal({
 
                         {cred.hasNotes && (
                           <div>
-                            {revealed ? (
+                            {revealedNotesMap[cred.id] !== undefined ? (
                               <div className="notes-box">
                                 <div
                                   style={{
-                                    fontSize: '0.7rem',
-                                    fontWeight: 600,
-                                    textTransform: 'uppercase',
-                                    letterSpacing: '0.05em',
-                                    color: 'var(--ink-muted)',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'space-between',
+                                    gap: '0.5rem',
                                     marginBottom: '0.25rem',
                                   }}
                                 >
-                                  Observações
+                                  <span
+                                    style={{
+                                      fontSize: '0.7rem',
+                                      fontWeight: 600,
+                                      textTransform: 'uppercase',
+                                      letterSpacing: '0.05em',
+                                      color: 'var(--ink-muted)',
+                                    }}
+                                  >
+                                    Observações
+                                  </span>
+                                  <button
+                                    type="button"
+                                    className="btn btn-ghost btn-sm"
+                                    style={{ minHeight: 'auto', padding: '0.15rem 0.45rem' }}
+                                    onClick={() => void handleToggleNotes(cred.id)}
+                                  >
+                                    Ocultar
+                                  </button>
                                 </div>
-                                {revealed.notes}
+                                {revealedNotesMap[cred.id]}
                               </div>
                             ) : (
                               <button
@@ -1486,10 +1559,10 @@ export function AppCredentialsModal({
                                 className="btn btn-ghost btn-sm"
                                 style={{ paddingLeft: 0 }}
                                 disabled={isBusy}
-                                onClick={() => void handleRevealOrHide(cred.id)}
+                                onClick={() => void handleToggleNotes(cred.id)}
                               >
                                 <NoteIcon size={14} />
-                                Ver observações criptografadas
+                                Ver observações
                               </button>
                             )}
                           </div>

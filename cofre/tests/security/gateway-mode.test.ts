@@ -119,4 +119,87 @@ describe('Modo m\u00f3dulo (login \u00fanico via gateway TechOps)', () => {
       db.close();
     }
   });
+
+  it('restringe senhas exclusivas somente ao criador e ao admin geral (giovani.maia@v4company.com)', async () => {
+    const { app, db } = createApp({
+      config: buildTestConfig({
+        GATEWAY_SHARED_SECRET: SECRET,
+        SHARED_VAULT_OWNER_EMAIL: 'giovani.maia@v4company.com',
+      }),
+      adapterFactory: createInMemoryAdapterFactory(),
+    });
+
+    try {
+      const headersFor = (email: string, name: string) => ({
+        'x-gateway-secret': SECRET,
+        'x-gateway-user-email': email,
+        'x-gateway-user-name': encodeURIComponent(name),
+      });
+
+      const appRes = await request(app)
+        .post('/api/v1/vault/apps')
+        .set(headersFor('giovani.maia@v4company.com', 'Giovani Maia'))
+        .send({ name: 'Painel AWS', category: 'infra', url: 'https://aws.amazon.com', description: '' })
+        .expect(201);
+      const appId = appRes.body.data.id as string;
+
+      // TI BH cria uma credencial compartilhada e uma exclusiva
+      await request(app)
+        .post(`/api/v1/vault/apps/${appId}/credentials`)
+        .set(headersFor('ti.bh@v4company.com', 'TI BH'))
+        .send({
+          label: 'Compartilhada',
+          login: 'shared@v4.com',
+          password: 'SharedPassword#123',
+          hasTwoFactor: false,
+          isExclusive: false,
+        })
+        .expect(201);
+
+      const exclRes = await request(app)
+        .post(`/api/v1/vault/apps/${appId}/credentials`)
+        .set(headersFor('ti.bh@v4company.com', 'TI BH'))
+        .send({
+          label: 'Pessoal TI BH',
+          login: 'tibh@v4.com',
+          password: 'PrivatePassword#123',
+          hasTwoFactor: false,
+          isExclusive: true,
+        })
+        .expect(201);
+      const exclId = exclRes.body.data.id as string;
+      expect(exclRes.body.data.isExclusive).toBe(true);
+      expect(exclRes.body.data.createdByEmail).toBe('ti.bh@v4company.com');
+
+      // Outro super-admin (Gabriel) vê o app, mas só vê a credencial compartilhada (NÃO vê a exclusiva)
+      const gabrielCreds = await request(app)
+        .get(`/api/v1/vault/apps/${appId}/credentials`)
+        .set(headersFor('gabriel.guerra@v4company.com', 'Gabriel Guerra'))
+        .expect(200);
+      expect(gabrielCreds.body.data).toHaveLength(1);
+      expect(gabrielCreds.body.data[0].label).toBe('Compartilhada');
+
+      // Anti-IDOR: Gabriel não pode revelar a credencial exclusiva pelo ID
+      await request(app)
+        .get(`/api/v1/vault/credentials/${exclId}/reveal`)
+        .set(headersFor('gabriel.guerra@v4company.com', 'Gabriel Guerra'))
+        .expect(404);
+
+      // TI BH (criador) vê ambas
+      const tibhCreds = await request(app)
+        .get(`/api/v1/vault/apps/${appId}/credentials`)
+        .set(headersFor('ti.bh@v4company.com', 'TI BH'))
+        .expect(200);
+      expect(tibhCreds.body.data).toHaveLength(2);
+
+      // Giovani (admin geral) também vê ambas
+      const giovaniCreds = await request(app)
+        .get(`/api/v1/vault/apps/${appId}/credentials`)
+        .set(headersFor('giovani.maia@v4company.com', 'Giovani Maia'))
+        .expect(200);
+      expect(giovaniCreds.body.data).toHaveLength(2);
+    } finally {
+      db.close();
+    }
+  });
 });

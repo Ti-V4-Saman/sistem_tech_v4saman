@@ -45,6 +45,9 @@ export interface VaultCredentialRecord {
   twoFactorType: TwoFactorType | null;
   twoFactorLocation: string;
   encryptedTwoFactorSecret: string;
+  isExclusive: boolean;
+  createdByEmail: string;
+  createdByName: string;
   createdAt: string;
   updatedAt: string;
 }

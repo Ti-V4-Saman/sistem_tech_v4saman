@@ -27,12 +27,18 @@ export class VaultService {
     private readonly config: AppConfig,
   ) {}
 
+  private isGeneralAdmin(actor: AuthActor): boolean {
+    const sharedOwner = this.config.SHARED_VAULT_OWNER_EMAIL?.trim().toLowerCase();
+    if (!sharedOwner) return true;
+    return actor.email.trim().toLowerCase() === sharedOwner;
+  }
+
   listApps(actor: AuthActor): VaultAppWithCount[] {
-    return this.vaultRepo.listAppsByOwner(actor.userId, 100);
+    return this.vaultRepo.listAppsByOwner(actor.userId, 100, actor.email, this.isGeneralAdmin(actor));
   }
 
   getApp(actor: AuthActor, appId: string): VaultAppWithCount {
-    const app = this.vaultRepo.findAppByIdAndOwner(appId, actor.userId);
+    const app = this.vaultRepo.findAppByIdAndOwner(appId, actor.userId, actor.email, this.isGeneralAdmin(actor));
     if (!canAccessVaultApp(actor, app)) {
       throw new AppError(404, 'VAULT_APP_NOT_FOUND', 'Aplicativo não encontrado.');
     }
@@ -92,7 +98,10 @@ export class VaultService {
 
   listCredentials(actor: AuthActor, appId: string): VaultCredentialRecord[] {
     const app = this.getApp(actor, appId);
-    return this.vaultRepo.listCredentialsByAppAndOwner(app.id, actor.userId, 100);
+    const sharedOwner = this.config.SHARED_VAULT_OWNER_EMAIL;
+    return this.vaultRepo
+      .listCredentialsByAppAndOwner(app.id, actor.userId, 100)
+      .filter((cred) => canAccessVaultCredential(actor, cred, sharedOwner));
   }
 
   createCredential(
@@ -122,6 +131,9 @@ export class VaultService {
       twoFactorType: hasTwoFactor ? input.twoFactorType ?? 'authenticator_app' : null,
       twoFactorLocation: hasTwoFactor ? (input.twoFactorLocation ?? '').trim() : '',
       encryptedTwoFactorSecret: twoFactorSecretText ? encryptSecret(twoFactorSecretText, key) : '',
+      isExclusive: Boolean(input.isExclusive),
+      createdByEmail: actor.email.trim().toLowerCase(),
+      createdByName: actor.name.trim() || actor.email.trim().toLowerCase(),
       createdAt: now,
       updatedAt: now,
     };
@@ -150,7 +162,7 @@ export class VaultService {
     input: UpdateVaultCredentialInput,
   ): VaultCredentialRecord {
     const existing = this.vaultRepo.findCredentialByIdAndOwner(credentialId, actor.userId);
-    if (!canAccessVaultCredential(actor, existing)) {
+    if (!canAccessVaultCredential(actor, existing, this.config.SHARED_VAULT_OWNER_EMAIL)) {
       throw new AppError(404, 'VAULT_CREDENTIAL_NOT_FOUND', 'Credencial não encontrada.');
     }
 
@@ -181,6 +193,10 @@ export class VaultService {
       }
     }
 
+    const isExclusive = input.isExclusive !== undefined ? Boolean(input.isExclusive) : existing.isExclusive;
+    const createdByEmail = existing.createdByEmail || actor.email.trim().toLowerCase();
+    const createdByName = existing.createdByName || actor.name.trim() || actor.email.trim().toLowerCase();
+
     this.vaultRepo.updateCredentialByOwner(existing.id, actor.userId, {
       label: (input.label ?? '').trim(),
       url: (input.url ?? '').trim(),
@@ -191,6 +207,9 @@ export class VaultService {
       twoFactorType: hasTwoFactor ? input.twoFactorType ?? 'authenticator_app' : null,
       twoFactorLocation: hasTwoFactor ? (input.twoFactorLocation ?? '').trim() : '',
       encryptedTwoFactorSecret,
+      isExclusive,
+      createdByEmail,
+      createdByName,
       updatedAt,
     });
 
@@ -217,7 +236,7 @@ export class VaultService {
 
   deleteCredential(actor: AuthActor, credentialId: string): void {
     const existing = this.vaultRepo.findCredentialByIdAndOwner(credentialId, actor.userId);
-    if (!canAccessVaultCredential(actor, existing)) {
+    if (!canAccessVaultCredential(actor, existing, this.config.SHARED_VAULT_OWNER_EMAIL)) {
       throw new AppError(404, 'VAULT_CREDENTIAL_NOT_FOUND', 'Credencial não encontrada.');
     }
 
@@ -238,7 +257,7 @@ export class VaultService {
 
   revealCredential(actor: AuthActor, credentialId: string): RevealedCredentialSecrets {
     const existing = this.vaultRepo.findCredentialByIdAndOwner(credentialId, actor.userId);
-    if (!canAccessVaultCredential(actor, existing)) {
+    if (!canAccessVaultCredential(actor, existing, this.config.SHARED_VAULT_OWNER_EMAIL)) {
       throw new AppError(404, 'VAULT_CREDENTIAL_NOT_FOUND', 'Credencial não encontrada.');
     }
 
