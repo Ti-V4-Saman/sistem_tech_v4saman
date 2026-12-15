@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { feedback } from '../../../components/ui/FeedbackProvider';
 import { ApiClientError, apiClient } from '../services/api-client';
 import type { VaultAppDto, VaultCategory } from '../types/api.types';
+import { AppFavicon } from './AppFavicon';
 import {
   AlertIcon,
   EditIcon,
@@ -14,8 +15,8 @@ import {
   StarIcon,
   TrashIcon,
 } from './Icons';
+import { VaultAppDetailPane } from './VaultAppDetailPane';
 import {
-  AppCredentialsModal,
   VAULT_CATEGORY_LABELS,
   VaultAppModal,
   displayHost,
@@ -26,16 +27,25 @@ interface VaultWorkspaceProps {
   onNotify: (message: string, type: 'success' | 'error') => void;
 }
 
+function ChevronRightIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <polyline points="9 18 15 12 9 6" />
+    </svg>
+  );
+}
+
 export function VaultWorkspace({ onNotify }: VaultWorkspaceProps) {
   const [apps, setApps] = useState<VaultAppDto[]>([]);
   const [loadingApps, setLoadingApps] = useState(true);
   const [appsError, setAppsError] = useState<string | null>(null);
   const [appSearch, setAppSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<'all' | 'favorites' | VaultCategory>('all');
+  const [drawerAppId, setDrawerAppId] = useState<string | null>(null);
+  const [togglingFavId, setTogglingFavId] = useState<string | null>(null);
 
   const [showAppModal, setShowAppModal] = useState(false);
   const [editingApp, setEditingApp] = useState<VaultAppDto | null>(null);
-  const [openCredsAppId, setOpenCredsAppId] = useState<string | null>(null);
 
   const loadApps = useCallback(async () => {
     setLoadingApps(true);
@@ -56,10 +66,67 @@ export function VaultWorkspace({ onNotify }: VaultWorkspaceProps) {
     void loadApps();
   }, [loadApps]);
 
-  const activeCredsApp = useMemo(
-    () => (openCredsAppId ? apps.find((a) => a.id === openCredsAppId) ?? null : null),
-    [apps, openCredsAppId],
+  const stats = useMemo(() => {
+    const totalCreds = apps.reduce((sum, a) => sum + (a.credentialCount || 0), 0);
+    const total2fa = apps.reduce((sum, a) => sum + (a.twoFactorCount || 0), 0);
+    const totalFavs = apps.filter((a) => a.isFavorite).length;
+    return { totalApps: apps.length, totalCreds, total2fa, totalFavs };
+  }, [apps]);
+
+  const activeDrawerApp = useMemo(
+    () => (drawerAppId ? apps.find((a) => a.id === drawerAppId) ?? null : null),
+    [apps, drawerAppId],
   );
+
+  const filteredApps = useMemo(() => {
+    const q = appSearch.trim().toLowerCase();
+    return apps
+      .filter((app) => {
+        if (categoryFilter === 'favorites' && !app.isFavorite) return false;
+        if (
+          categoryFilter !== 'all' &&
+          categoryFilter !== 'favorites' &&
+          app.category !== categoryFilter
+        ) {
+          return false;
+        }
+        if (!q) return true;
+        return (
+          app.name.toLowerCase().includes(q) ||
+          app.url.toLowerCase().includes(q) ||
+          app.description.toLowerCase().includes(q) ||
+          (VAULT_CATEGORY_LABELS[app.category] || '').toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => {
+        if (a.isFavorite !== b.isFavorite) return a.isFavorite ? -1 : 1;
+        return a.name.localeCompare(b.name, 'pt-BR');
+      });
+  }, [apps, appSearch, categoryFilter]);
+
+  async function handleToggleFavorite(app: VaultAppDto) {
+    if (togglingFavId) return;
+    const nextFav = !app.isFavorite;
+    setTogglingFavId(app.id);
+    setApps((prev) => prev.map((item) => (item.id === app.id ? { ...item, isFavorite: nextFav } : item)));
+    try {
+      await apiClient.updateVaultApp(app.id, {
+        name: app.name,
+        url: app.url,
+        category: app.category,
+        description: app.description,
+        isFavorite: nextFav,
+      });
+    } catch (err) {
+      setApps((prev) => prev.map((item) => (item.id === app.id ? { ...item, isFavorite: app.isFavorite } : item)));
+      onNotify(
+        err instanceof ApiClientError ? err.message : 'Não foi possível atualizar favorito.',
+        'error',
+      );
+    } finally {
+      setTogglingFavId(null);
+    }
+  }
 
   async function handleDeleteApp(app: VaultAppDto) {
     const confirmed = await feedback.confirm({
@@ -72,8 +139,8 @@ export function VaultWorkspace({ onNotify }: VaultWorkspaceProps) {
     try {
       await apiClient.deleteVaultApp(app.id);
       onNotify(`Aplicativo "${app.name}" excluído.`, 'success');
-      if (openCredsAppId === app.id) {
-        setOpenCredsAppId(null);
+      if (drawerAppId === app.id) {
+        setDrawerAppId(null);
       }
       await loadApps();
     } catch (err) {
@@ -84,103 +151,88 @@ export function VaultWorkspace({ onNotify }: VaultWorkspaceProps) {
     }
   }
 
-  const filteredApps = useMemo(() => {
-    const q = appSearch.trim().toLowerCase();
-    return apps.filter((app) => {
-      if (categoryFilter === 'favorites' && !app.isFavorite) return false;
-      if (
-        categoryFilter !== 'all' &&
-        categoryFilter !== 'favorites' &&
-        app.category !== categoryFilter
-      ) {
-        return false;
-      }
-      if (!q) return true;
-      return (
-        app.name.toLowerCase().includes(q) ||
-        app.url.toLowerCase().includes(q) ||
-        app.description.toLowerCase().includes(q)
-      );
-    });
-  }, [apps, appSearch, categoryFilter]);
+  const availableCategories = useMemo(
+    () =>
+      (Object.keys(VAULT_CATEGORY_LABELS) as VaultCategory[])
+        .map((cat) => ({
+          key: cat,
+          label: VAULT_CATEGORY_LABELS[cat],
+          count: apps.filter((a) => a.category === cat).length,
+        }))
+        .filter((c) => c.count > 0),
+    [apps],
+  );
 
   return (
-    <div className="container">
-      <header className="page-header">
-        <div>
-          <h1 className="page-title">Senhas de Aplicativos</h1>
-          <p className="page-subtitle">
-            Cadastre cada aplicativo com sua URL clicável e organize todas as contas, senhas,
-            observações e locais de códigos 2FA com criptografia AES-256-GCM.
-          </p>
+    <div className="container pm-vault">
+      {/* BARRA SUPERIOR DO GERENCIADOR DE SENHAS */}
+      <div className="pm-bar">
+        <div className="pm-bar__search">
+          <SearchIcon size={16} className="pm-bar__search-icon" />
+          <input
+            type="search"
+            className="pm-bar__search-input"
+            value={appSearch}
+            onChange={(e) => setAppSearch(e.target.value)}
+            placeholder="Buscar no cofre por aplicativo, domínio ou categoria..."
+            aria-label="Buscar no cofre"
+          />
         </div>
-        <div className="page-actions">
+
+        <div className="pm-bar__controls">
           <button
             type="button"
-            className="btn btn-primary"
+            className={`pm-fav-filter ${categoryFilter === 'favorites' ? 'is-active' : ''}`}
+            onClick={() =>
+              setCategoryFilter((prev) => (prev === 'favorites' ? 'all' : 'favorites'))
+            }
+            title="Filtrar favoritos"
+          >
+            <StarIcon size={14} filled={categoryFilter === 'favorites'} />
+            <span>Favoritos</span>
+            {stats.totalFavs > 0 && <span className="pm-fav-filter__count tabular-nums">{stats.totalFavs}</span>}
+          </button>
+
+          <select
+            className="pm-cat-select"
+            value={categoryFilter === 'favorites' ? 'all' : categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value as 'all' | VaultCategory)}
+            aria-label="Filtrar por categoria"
+          >
+            <option value="all">Todas categorias ({apps.length})</option>
+            {availableCategories.map((cat) => (
+              <option key={cat.key} value={cat.key}>
+                {cat.label} ({cat.count})
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            className="btn btn-primary pm-new-btn"
             onClick={() => {
               setEditingApp(null);
               setShowAppModal(true);
             }}
           >
             <PlusIcon size={16} />
-            Novo aplicativo
+            <span>Novo item</span>
           </button>
-        </div>
-      </header>
-
-      <div className="toolbar">
-        <div className="search-wrap">
-          <SearchIcon size={16} className="search-icon" />
-          <input
-            type="search"
-            className="input search-input"
-            value={appSearch}
-            onChange={(e) => setAppSearch(e.target.value)}
-            placeholder="Buscar aplicativo por nome ou URL..."
-            aria-label="Buscar aplicativos"
-          />
-        </div>
-
-        <div className="filter-pills" role="group" aria-label="Filtrar aplicativos">
-          <button
-            type="button"
-            className={`pill-btn ${categoryFilter === 'all' ? 'is-active' : ''}`}
-            onClick={() => setCategoryFilter('all')}
-          >
-            Todos ({apps.length})
-          </button>
-          <button
-            type="button"
-            className={`pill-btn ${categoryFilter === 'favorites' ? 'is-active' : ''}`}
-            onClick={() => setCategoryFilter('favorites')}
-          >
-            Favoritos ({apps.filter((a) => a.isFavorite).length})
-          </button>
-          {(Object.keys(VAULT_CATEGORY_LABELS) as VaultCategory[]).map((cat) => {
-            const count = apps.filter((a) => a.category === cat).length;
-            if (count === 0) return null;
-            return (
-              <button
-                key={cat}
-                type="button"
-                className={`pill-btn ${categoryFilter === cat ? 'is-active' : ''}`}
-                onClick={() => setCategoryFilter(cat)}
-              >
-                {VAULT_CATEGORY_LABELS[cat]} ({count})
-              </button>
-            );
-          })}
         </div>
       </div>
 
+      {/* CONTEÚDO PRINCIPAL — DIRETÓRIO DE SENHAS (BITWARDEN / PROTON PASS) */}
       {loadingApps ? (
-        <div className="schema-grid">
-          {[1, 2, 3].map((n) => (
-            <div key={n} className="surface-card schema-card">
-              <div className="skeleton" style={{ height: '1.5rem', width: '60%' }} />
-              <div className="skeleton" style={{ height: '3.5rem', width: '100%' }} />
-              <div className="skeleton" style={{ height: '2.4rem', width: '100%' }} />
+        <div className="pm-table-card">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <div key={n} className="pm-row pm-row--skeleton">
+              <div className="skeleton" style={{ width: '36px', height: '36px', borderRadius: '10px' }} />
+              <div style={{ flex: 1, display: 'grid', gap: '0.38rem' }}>
+                <div className="skeleton" style={{ height: '0.95rem', width: '34%' }} />
+                <div className="skeleton" style={{ height: '0.75rem', width: '22%' }} />
+              </div>
+              <div className="skeleton" style={{ height: '1.45rem', width: '5.5rem', borderRadius: '6px' }} />
+              <div className="skeleton" style={{ height: '1.45rem', width: '5rem', borderRadius: '999px' }} />
             </div>
           ))}
         </div>
@@ -189,7 +241,7 @@ export function VaultWorkspace({ onNotify }: VaultWorkspaceProps) {
           <span className="state-icon">
             <AlertIcon size={22} />
           </span>
-          <h2 className="state-title">Erro ao carregar aplicativos</h2>
+          <h2 className="state-title">Erro ao carregar o cofre</h2>
           <p className="state-desc">{appsError}</p>
           <button type="button" className="btn btn-secondary" onClick={() => void loadApps()}>
             <RefreshIcon size={16} />
@@ -203,15 +255,15 @@ export function VaultWorkspace({ onNotify }: VaultWorkspaceProps) {
           </span>
           <h2 className="state-title">
             {apps.length === 0
-              ? 'Nenhum aplicativo cadastrado ainda'
-              : 'Nenhum aplicativo corresponde ao filtro'}
+              ? 'Seu cofre de senhas está vazio'
+              : 'Nenhum item corresponde à busca'}
           </h2>
           <p className="state-desc">
             {apps.length === 0
-              ? 'Crie seu primeiro aplicativo e já salve login, senha, observações e onde está o código 2FA tudo no mesmo pop-up.'
-              : 'Limpe a pesquisa ou mude a categoria selecionada.'}
+              ? 'Adicione o primeiro aplicativo com login, senha, observações e código 2FA criptografados com AES-256-GCM.'
+              : 'Limpe o campo de busca ou troque o filtro de categoria.'}
           </p>
-          {apps.length === 0 && (
+          {apps.length === 0 ? (
             <button
               type="button"
               className="btn btn-primary"
@@ -221,121 +273,185 @@ export function VaultWorkspace({ onNotify }: VaultWorkspaceProps) {
               }}
             >
               <PlusIcon size={16} />
-              Criar primeiro aplicativo
+              Adicionar primeiro item
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => {
+                setAppSearch('');
+                setCategoryFilter('all');
+              }}
+            >
+              Limpar filtros
             </button>
           )}
         </div>
       ) : (
-        <div className="schema-grid">
-          {filteredApps.map((app) => {
-            const safeHref = toSafeHref(app.url);
-            return (
-              <article key={app.id} className="surface-card schema-card">
-                <div className="schema-card-top">
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                      {app.isFavorite && (
-                        <StarIcon
-                          size={15}
-                          filled
-                          style={{ color: 'var(--color-warning)', flexShrink: 0 }}
-                        />
-                      )}
-                      <h2 className="schema-card-title">{app.name}</h2>
-                    </div>
-                    {app.description && <p className="schema-card-desc">{app.description}</p>}
-                  </div>
-                  <span className="badge badge-neutral">
-                    {VAULT_CATEGORY_LABELS[app.category]}
-                  </span>
-                </div>
+        <section className="pm-table-card" aria-label="Cofre de senhas de aplicativos">
+          <div className="pm-table-head" aria-hidden="true">
+            <span>Serviço / Aplicativo</span>
+            <span>Categoria</span>
+            <span>Credenciais</span>
+            <span className="pm-table-head__right">Ações</span>
+          </div>
 
-                {safeHref && (
-                  <a
-                    href={safeHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="app-url-link"
-                    title={`Abrir ${app.url} em nova aba`}
-                  >
-                    <span>{displayHost(app.url)}</span>
-                    <ExternalLinkIcon size={13} style={{ flexShrink: 0 }} />
-                  </a>
-                )}
-
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
-                  <span className="badge badge-accent tabular-nums">
-                    <KeyIcon size={12} />
-                    {app.credentialCount}{' '}
-                    {app.credentialCount === 1 ? 'senha' : 'senhas'}
-                  </span>
-                  {app.twoFactorCount > 0 && (
-                    <span className="badge badge-success tabular-nums">
-                      <ShieldIcon size={12} />
-                      {app.twoFactorCount} com 2FA
-                    </span>
-                  )}
-                </div>
-
-                <div className="schema-card-actions">
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    style={{ flex: 1 }}
-                    onClick={() => setOpenCredsAppId(app.id)}
-                  >
-                    <KeyIcon size={14} />
-                    Abrir senhas
-                  </button>
-                  {safeHref && (
-                    <a
-                      href={safeHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn btn-secondary btn-sm"
-                      aria-label={`Abrir site ${app.name}`}
-                      title="Abrir site em nova aba"
+          <div className="pm-table-body">
+            {filteredApps.map((app) => {
+              const safeHref = toSafeHref(app.url);
+              const isOpen = drawerAppId === app.id;
+              return (
+                <div
+                  key={app.id}
+                  className={`pm-row ${isOpen ? 'is-open' : ''}`}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setDrawerAppId(app.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setDrawerAppId(app.id);
+                    }
+                  }}
+                >
+                  <div className="pm-row__service">
+                    <button
+                      type="button"
+                      className={`pm-star-btn ${app.isFavorite ? 'is-fav' : ''}`}
+                      aria-label={app.isFavorite ? `Remover ${app.name} dos favoritos` : `Favoritar ${app.name}`}
+                      title={app.isFavorite ? 'Remover dos favoritos' : 'Favoritar'}
+                      disabled={togglingFavId === app.id}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void handleToggleFavorite(app);
+                      }}
                     >
-                      <ExternalLinkIcon size={14} />
-                    </a>
-                  )}
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    aria-label={`Editar ${app.name}`}
-                    onClick={() => {
-                      setEditingApp(app);
-                      setShowAppModal(true);
-                    }}
-                  >
-                    <EditIcon size={14} />
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-danger-outline btn-sm"
-                    aria-label={`Excluir ${app.name}`}
-                    onClick={() => void handleDeleteApp(app)}
-                  >
-                    <TrashIcon size={14} />
-                  </button>
+                      <StarIcon size={15} filled={app.isFavorite} />
+                    </button>
+
+                    <AppFavicon name={app.name} url={app.url} category={app.category} />
+
+                    <div className="pm-row__meta">
+                      <span className="pm-row__name">{app.name}</span>
+                      <div className="pm-row__sub">
+                        {safeHref ? (
+                          <a
+                            href={safeHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="pm-row__domain"
+                            title={`Abrir ${app.url} em nova aba`}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <span>{displayHost(app.url)}</span>
+                            <ExternalLinkIcon size={11} />
+                          </a>
+                        ) : (
+                          <span className="pm-row__domain-empty">
+                            {app.description || 'Sem URL cadastrada'}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="pm-row__cat">
+                    <span className="pm-cat-tag">{VAULT_CATEGORY_LABELS[app.category]}</span>
+                  </div>
+
+                  <div className="pm-row__creds">
+                    <span className="pm-count-pill tabular-nums">
+                      <KeyIcon size={12} />
+                      {app.credentialCount} {app.credentialCount === 1 ? 'conta' : 'contas'}
+                    </span>
+                    {app.twoFactorCount > 0 && (
+                      <span className="pm-2fa-tag tabular-nums" title={`${app.twoFactorCount} conta(s) com 2FA`}>
+                        <ShieldIcon size={12} />
+                        2FA
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="pm-row__actions" onClick={(e) => e.stopPropagation()}>
+                    <button
+                      type="button"
+                      className="pm-open-pill"
+                      onClick={() => setDrawerAppId(app.id)}
+                    >
+                      <span>Ver senhas</span>
+                      <ChevronRightIcon />
+                    </button>
+
+                    {safeHref && (
+                      <a
+                        href={safeHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="pm-icon-btn"
+                        aria-label={`Abrir ${app.name}`}
+                        title="Abrir site em nova aba"
+                      >
+                        <ExternalLinkIcon size={15} />
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      className="pm-icon-btn"
+                      aria-label={`Editar ${app.name}`}
+                      title="Editar aplicativo"
+                      onClick={() => {
+                        setEditingApp(app);
+                        setShowAppModal(true);
+                      }}
+                    >
+                      <EditIcon size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      className="pm-icon-btn pm-icon-btn--danger"
+                      aria-label={`Excluir ${app.name}`}
+                      title="Excluir aplicativo"
+                      onClick={() => void handleDeleteApp(app)}
+                    >
+                      <TrashIcon size={15} />
+                    </button>
+                  </div>
                 </div>
-              </article>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+
+          <footer className="pm-table-foot tabular-nums">
+            <span>
+              Mostrando <strong>{filteredApps.length}</strong> de {stats.totalApps}{' '}
+              {stats.totalApps === 1 ? 'aplicativo' : 'aplicativos'}
+            </span>
+            <span className="pm-table-foot__right">
+              <ShieldIcon size={13} />
+              <span>
+                {stats.totalCreds} {stats.totalCreds === 1 ? 'conta criptografada' : 'contas criptografadas'}
+                {stats.total2fa > 0 ? ` • ${stats.total2fa} com 2FA` : ''}
+              </span>
+            </span>
+          </footer>
+        </section>
       )}
 
-      {activeCredsApp && (
-        <AppCredentialsModal
-          app={activeCredsApp}
-          onClose={() => setOpenCredsAppId(null)}
-          onChanged={() => void loadApps()}
-          onNotify={onNotify}
-          onEditApp={(app) => {
-            setOpenCredsAppId(null);
-            setEditingApp(app);
+      {/* PAINEL LATERAL DESLIZANTE (SLIDE-OVER DRAWER) DE CREDENCIAIS */}
+      {activeDrawerApp && (
+        <VaultAppDetailPane
+          app={activeDrawerApp}
+          togglingFavorite={togglingFavId === activeDrawerApp.id}
+          onToggleFavorite={(a) => void handleToggleFavorite(a)}
+          onEditApp={(a) => {
+            setEditingApp(a);
             setShowAppModal(true);
           }}
+          onDeleteApp={(a) => void handleDeleteApp(a)}
+          onClose={() => setDrawerAppId(null)}
+          onChanged={() => void loadApps()}
+          onNotify={onNotify}
         />
       )}
 
@@ -350,6 +466,7 @@ export function VaultWorkspace({ onNotify }: VaultWorkspaceProps) {
           onSaved={(saved, isEdit, createdFirstCredential) => {
             setShowAppModal(false);
             setEditingApp(null);
+            setDrawerAppId(saved.id);
             void loadApps();
             onNotify(
               isEdit

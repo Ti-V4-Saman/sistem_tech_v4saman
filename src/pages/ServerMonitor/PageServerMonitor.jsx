@@ -1,10 +1,20 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../services/api";
 import { Icons } from "../../icons/Icons";
 import { feedback } from "../../components/ui/FeedbackProvider";
 import { CardGridSkeleton } from "../../components/ui/Skeleton";
 
 const TOTAL_SLOTS = 36;
+
+const TIME_RANGES = [
+  { key: "recent", label: "Recente", kpiLabel: "Uptime recente" },
+  { key: "1h", label: "1 hora", kpiLabel: "Uptime (1h)" },
+  { key: "6h", label: "6 horas", kpiLabel: "Uptime (6h)" },
+  { key: "24h", label: "24 horas", kpiLabel: "Uptime (24h)" },
+  { key: "72h", label: "72 horas", kpiLabel: "Uptime (72h)" },
+  { key: "7d", label: "7 dias", kpiLabel: "Uptime (7d)" },
+  { key: "14d", label: "14 dias", kpiLabel: "Uptime (14d)" },
+];
 
 const STATUS_META = {
   online: { label: "Online", cls: "badge--success", dot: "srv-dot--online" },
@@ -46,7 +56,10 @@ function formatUptime(seconds) {
 
 function buildSquareTooltip(item) {
   if (!item) return "Sem coleta neste intervalo";
-  const when = formatDateTime(item.checkedAt);
+  const when =
+    item.windowStart && item.windowEnd && item.sampleCount > 1
+      ? `${formatDateTime(item.windowStart)} – ${formatDateTime(item.windowEnd)} (${item.sampleCount} coletas)`
+      : formatDateTime(item.checkedAt);
   const label = STATUS_META[item.status]?.label || item.status;
   if (item.status === "offline") {
     return `${when} — ${label}${item.error ? ` (${item.error})` : ""}`;
@@ -66,10 +79,12 @@ function metricTone(value, warnAt = 80, critAt = 92) {
   return "ok";
 }
 
-function computeServerUptime(history = []) {
-  if (!history.length) return null;
-  const healthy = history.filter((item) => item.status === "online" || item.status === "warning").length;
-  return Number(((healthy / history.length) * 100).toFixed(1));
+function computeServerUptime(history = [], serverRangeUptime = null) {
+  if (serverRangeUptime !== null && serverRangeUptime !== undefined) return serverRangeUptime;
+  const valid = history.filter(Boolean);
+  if (!valid.length) return null;
+  const healthy = valid.filter((item) => item.status === "online" || item.status === "warning").length;
+  return Number(((healthy / valid.length) * 100).toFixed(1));
 }
 
 function ResourceBar({ label, value, sublabel, warnAt = 80, critAt = 92, compact = false }) {
@@ -292,7 +307,10 @@ function ServerFormModal({ serverToEdit, onClose, onSaved }) {
 
 export default function PageServerMonitor() {
   const [tab, setTab] = useState("status");
-  const [viewMode, setViewMode] = useState(() => localStorage.getItem("techhub.serverView") || "list");
+  const [timeRange, setTimeRange] = useState("recent");
+  const [rangeMenuOpen, setRangeMenuOpen] = useState(false);
+  const [rangeLoading, setRangeLoading] = useState(false);
+  const rangeMenuRef = useRef(null);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -309,25 +327,47 @@ export default function PageServerMonitor() {
   const [savingCfg, setSavingCfg] = useState(false);
   const [testingWebhook, setTestingWebhook] = useState(false);
 
-  const loadOverview = useCallback(async ({ silent = false } = {}) => {
+  const loadOverview = useCallback(async ({ silent = false, range = timeRange } = {}) => {
     if (!silent) setLoading(true);
     setError(null);
     try {
-      const res = await api.getServerMonitorOverview();
+      const res = await api.getServerMonitorOverview(range);
       setData(res);
       setCfgForm(res.settings);
     } catch (err) {
       setError(err?.message || "Não foi possível carregar o monitoramento de servidores.");
     } finally {
       if (!silent) setLoading(false);
+      setRangeLoading(false);
     }
-  }, []);
+  }, [timeRange]);
 
   useEffect(() => {
-    void loadOverview();
-    const timer = window.setInterval(() => void loadOverview({ silent: true }), 45_000);
+    void loadOverview({ silent: Boolean(data), range: timeRange });
+    const timer = window.setInterval(() => void loadOverview({ silent: true, range: timeRange }), 45_000);
     return () => window.clearInterval(timer);
-  }, [loadOverview]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timeRange]);
+
+  useEffect(() => {
+    if (!rangeMenuOpen) return undefined;
+    const onPointerDown = (e) => {
+      if (rangeMenuRef.current && !rangeMenuRef.current.contains(e.target)) {
+        setRangeMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setRangeMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [rangeMenuOpen]);
+
+  const currentRangeMeta = TIME_RANGES.find((r) => r.key === timeRange) || TIME_RANGES[0];
 
   async function handleToggleGlobalMonitoring() {
     if (!data?.settings) return;
@@ -569,7 +609,7 @@ export default function PageServerMonitor() {
               <strong className="tabular-nums">{summary.critical}</strong>
             </div>
             <div className="srv-strip__item">
-              <span>Uptime recente</span>
+              <span>{currentRangeMeta.kpiLabel}</span>
               <strong className="tabular-nums">
                 {summary.uptime24h !== null ? `${summary.uptime24h.toFixed(1)}%` : "—"}
               </strong>
@@ -619,29 +659,55 @@ export default function PageServerMonitor() {
                 </button>
               </div>
 
-              <div className="srv-view-switch" role="group" aria-label="Formato de visualização">
+              <div className="srv-range" ref={rangeMenuRef}>
                 <button
                   type="button"
-                  className={`srv-view-btn ${viewMode === "list" ? "is-active" : ""}`}
-                  onClick={() => {
-                    setViewMode("list");
-                    localStorage.setItem("techhub.serverView", "list");
-                  }}
-                  title="Visualização em lista (Status Page)"
+                  className={`srv-range__trigger ${rangeMenuOpen ? "is-open" : ""}`}
+                  onClick={() => setRangeMenuOpen((prev) => !prev)}
+                  aria-haspopup="listbox"
+                  aria-expanded={rangeMenuOpen}
+                  title="Filtrar período do histórico"
                 >
-                  Lista
+                  <svg className="srv-range__clock" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" />
+                    <polyline points="12 7 12 12 15 14" />
+                  </svg>
+                  <span>{rangeLoading ? "Carregando..." : currentRangeMeta.label}</span>
+                  <svg className="srv-range__chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
                 </button>
-                <button
-                  type="button"
-                  className={`srv-view-btn ${viewMode === "cards" ? "is-active" : ""}`}
-                  onClick={() => {
-                    setViewMode("cards");
-                    localStorage.setItem("techhub.serverView", "cards");
-                  }}
-                  title="Visualização em cards"
-                >
-                  Cards
-                </button>
+
+                {rangeMenuOpen && (
+                  <div className="srv-range__menu" role="listbox" aria-label="Selecionar período">
+                    {TIME_RANGES.map((opt) => {
+                      const selected = opt.key === timeRange;
+                      return (
+                        <button
+                          key={opt.key}
+                          type="button"
+                          role="option"
+                          aria-selected={selected}
+                          className={`srv-range__option ${selected ? "is-selected" : ""}`}
+                          onClick={() => {
+                            setRangeMenuOpen(false);
+                            if (opt.key !== timeRange) {
+                              setRangeLoading(true);
+                              setTimeRange(opt.key);
+                            }
+                          }}
+                        >
+                          <span>{opt.label}</span>
+                          {selected && (
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -669,8 +735,8 @@ export default function PageServerMonitor() {
                 </button>
               )}
             </div>
-          ) : viewMode === "list" ? (
-            <div className="srv-list">
+          ) : (
+            <div className={`srv-list ${rangeLoading ? "is-loading" : ""}`}>
               {filteredServers.map((srv) => {
                 const meta = STATUS_META[srv.status] || STATUS_META.unknown;
                 const paddedHistory = [
@@ -678,7 +744,7 @@ export default function PageServerMonitor() {
                   ...srv.history.slice(-TOTAL_SLOTS),
                 ];
                 const isCheckingThis = checkingServerId === srv.id;
-                const uptimePct = computeServerUptime(srv.history);
+                const uptimePct = computeServerUptime(srv.history, srv.rangeUptimePercent);
 
                 return (
                   <article key={srv.id} className={`srv-row srv-row--${srv.status}`}>
@@ -799,132 +865,6 @@ export default function PageServerMonitor() {
                       >
                         <Icons.Trash />
                       </button>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="srv-grid">
-              {filteredServers.map((srv) => {
-                const meta = STATUS_META[srv.status] || STATUS_META.unknown;
-                const paddedHistory = [
-                  ...Array.from({ length: Math.max(0, TOTAL_SLOTS - srv.history.length) }, () => null),
-                  ...srv.history.slice(-TOTAL_SLOTS),
-                ];
-                const isCheckingThis = checkingServerId === srv.id;
-                const uptimePct = computeServerUptime(srv.history);
-
-                return (
-                  <article key={srv.id} className={`srv-card srv-card--clean srv-card--${srv.status}`}>
-                    <div className="srv-card__top">
-                      <div className="srv-card__ident">
-                        <div className="srv-card__title-row">
-                          <span className={`srv-dot ${meta.dot}`} />
-                          <h3>{srv.name}</h3>
-                        </div>
-                        <span className="srv-card__host">{srv.host}</span>
-                      </div>
-                      <span className={`badge ${meta.cls}`}>{meta.label}</span>
-                    </div>
-
-                    {srv.lastError && srv.isEnabled && (
-                      <div className="srv-card__error" role="alert">
-                        <Icons.AlertTriangle />
-                        <span>{srv.lastError}</span>
-                      </div>
-                    )}
-
-                    <div className="srv-history">
-                      <div className="srv-squares srv-squares--clean" role="img" aria-label={`Histórico de ${srv.name}`}>
-                        {paddedHistory.map((item, idx) => (
-                          <span
-                            key={idx}
-                            className={`srv-sq srv-sq--${item ? item.status : "empty"}`}
-                            title={buildSquareTooltip(item)}
-                          />
-                        ))}
-                      </div>
-                      <div className="srv-history__head">
-                        <span className="tabular-nums">
-                          {uptimePct !== null ? `${uptimePct.toFixed(1)}% uptime` : "Sem histórico"}
-                        </span>
-                        <span className="tabular-nums">{formatDateTime(srv.lastCheckedAt)}</span>
-                      </div>
-                    </div>
-
-                    <div className="srv-bars-stack">
-                      <ResourceBar
-                        label="CPU"
-                        value={srv.metrics.cpu}
-                        warnAt={80}
-                        critAt={settings?.cpuCriticalPercent || 95}
-                      />
-                      <ResourceBar
-                        label="Memória"
-                        value={srv.metrics.memory}
-                        sublabel={srv.metrics.memoryTotalGb !== null ? `${srv.metrics.memoryUsedGb?.toFixed(1)} / ${srv.metrics.memoryTotalGb?.toFixed(1)} GB` : null}
-                        warnAt={80}
-                        critAt={settings?.memoryCriticalPercent || 95}
-                      />
-                      <ResourceBar
-                        label="Disco"
-                        value={srv.metrics.disk}
-                        warnAt={85}
-                        critAt={settings?.diskCriticalPercent || 92}
-                      />
-                    </div>
-
-                    <div className="srv-card__foot">
-                      <div className="srv-card__foot-meta tabular-nums">
-                        <span>{formatUptime(srv.metrics.uptimeSeconds)}</span>
-                        {srv.metrics.latencyMs !== null && <span>• {srv.metrics.latencyMs}ms</span>}
-                        {srv.checkDocker && srv.metrics.dockerRunning !== null && (
-                          <span>• Docker {srv.metrics.dockerRunning}</span>
-                        )}
-                      </div>
-                      <div className="srv-row__actions">
-                        <button
-                          type="button"
-                          className="srv-icon-btn"
-                          onClick={() => void handleCheckNow(srv.id)}
-                          disabled={isCheckingThis || checkingAll}
-                          title={isCheckingThis ? "Verificando..." : "Verificar agora"}
-                          aria-label={`Verificar ${srv.name}`}
-                        >
-                          <Icons.Refresh />
-                        </button>
-                        <button
-                          type="button"
-                          className="srv-icon-btn"
-                          onClick={() => void handleToggleServer(srv)}
-                          title={srv.isEnabled ? "Pausar monitoramento" : "Ativar monitoramento"}
-                          aria-label={srv.isEnabled ? `Pausar ${srv.name}` : `Ativar ${srv.name}`}
-                        >
-                          <Icons.Power />
-                        </button>
-                        <button
-                          type="button"
-                          className="srv-icon-btn"
-                          onClick={() => {
-                            setEditingServer(srv);
-                            setModalOpen(true);
-                          }}
-                          title="Editar servidor"
-                          aria-label={`Editar ${srv.name}`}
-                        >
-                          <Icons.Edit />
-                        </button>
-                        <button
-                          type="button"
-                          className="srv-icon-btn srv-icon-btn--danger"
-                          onClick={() => void handleDeleteServer(srv)}
-                          title="Remover servidor"
-                          aria-label={`Remover ${srv.name}`}
-                        >
-                          <Icons.Trash />
-                        </button>
-                      </div>
                     </div>
                   </article>
                 );

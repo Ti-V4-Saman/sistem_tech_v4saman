@@ -10,7 +10,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const MIGRATION_PATH = path.resolve(__dirname, '../../../../migrations/014_create_server_monitoring.sql');
 
 const MAX_CONCURRENCY = 3;
-const HISTORY_KEEP_HOURS = 72;
+const HISTORY_KEEP_HOURS = 14 * 24; // 14 dias de retenção para filtros de período
 
 let tablesReady = false;
 let runningCycle = false;

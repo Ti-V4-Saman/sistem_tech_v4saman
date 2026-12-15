@@ -466,8 +466,9 @@ export const api = {
     }));
   },
 
-  getServerMonitorOverview: async () => {
-    return request("/server-monitor/overview");
+  getServerMonitorOverview: async (range = "recent") => {
+    const qs = range && range !== "recent" ? `?range=${encodeURIComponent(range)}` : "";
+    return request(`/server-monitor/overview${qs}`);
   },
 
   checkServersNow: async (serverId = null) => {

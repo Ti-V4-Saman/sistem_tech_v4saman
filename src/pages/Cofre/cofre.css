@@ -1029,3 +1029,1007 @@ html[data-theme="dark"] .cofre-module .data-table tbody tr:hover { background: v
   background-color: var(--color-accent);
   color: #ffffff;
 }
+
+/* ==========================================================================
+   GERENCIADOR DE SENHAS (ESTILO BITWARDEN / PROTON PASS + SLIDE-OVER DRAWER)
+   ========================================================================== */
+.cofre-module .pm-vault {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* Barra superior unificada */
+.cofre-module .pm-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.cofre-module .pm-bar__search {
+  position: relative;
+  flex: 1 1 280px;
+  max-width: 460px;
+}
+
+.cofre-module .pm-bar__search-icon {
+  position: absolute;
+  left: 0.85rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.cofre-module .pm-bar__search-input {
+  width: 100%;
+  height: 40px;
+  padding: 0 0.9rem 0 2.45rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  box-shadow: var(--sh-xs);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.cofre-module .pm-bar__search-input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: var(--focus-ring);
+}
+
+.cofre-module .pm-bar__controls {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.cofre-module .pm-fav-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  height: 40px;
+  padding: 0 0.85rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--sh-xs);
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.cofre-module .pm-fav-filter:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.cofre-module .pm-fav-filter.is-active {
+  background: var(--warning-bg);
+  border-color: color-mix(in srgb, #d97706 35%, transparent);
+  color: #b45309;
+}
+
+html[data-theme="dark"] .cofre-module .pm-fav-filter.is-active {
+  color: #fcd34d;
+}
+
+.cofre-module .pm-fav-filter__count {
+  padding: 0.08rem 0.42rem;
+  border-radius: 999px;
+  background: var(--bg-secondary);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.cofre-module .pm-cat-select {
+  height: 40px;
+  padding: 0 2rem 0 0.85rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--sh-xs);
+}
+
+.cofre-module .pm-cat-select:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.cofre-module .pm-new-btn {
+  height: 40px;
+  padding: 0 1rem;
+  border-radius: 10px;
+  font-size: 0.84rem;
+}
+
+/* Avatar / Favicon */
+.cofre-module .pm-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.cofre-module .pm-avatar--lg {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  font-size: 0.94rem;
+}
+
+.cofre-module .pm-avatar--favicon {
+  background: var(--bg-card);
+  border-color: var(--border);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.cofre-module .pm-avatar--favicon img {
+  display: block;
+  border-radius: 4px;
+  object-fit: contain;
+}
+
+.cofre-module .pm-avatar--dev {
+  background: color-mix(in srgb, #2563eb 10%, var(--bg-card));
+  color: #1d4ed8;
+  border-color: color-mix(in srgb, #2563eb 22%, transparent);
+}
+.cofre-module .pm-avatar--erp {
+  background: color-mix(in srgb, #0f766e 10%, var(--bg-card));
+  color: #0f766e;
+  border-color: color-mix(in srgb, #0f766e 22%, transparent);
+}
+.cofre-module .pm-avatar--infra {
+  background: color-mix(in srgb, #0284c7 10%, var(--bg-card));
+  color: #0369a1;
+  border-color: color-mix(in srgb, #0284c7 22%, transparent);
+}
+.cofre-module .pm-avatar--finance {
+  background: color-mix(in srgb, #b45309 10%, var(--bg-card));
+  color: #b45309;
+  border-color: color-mix(in srgb, #b45309 22%, transparent);
+}
+.cofre-module .pm-avatar--social {
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--bg-card));
+  color: var(--color-primary);
+  border-color: color-mix(in srgb, var(--color-primary) 22%, transparent);
+}
+.cofre-module .pm-avatar--email {
+  background: color-mix(in srgb, #15803d 10%, var(--bg-card));
+  color: #15803d;
+  border-color: color-mix(in srgb, #15803d 22%, transparent);
+}
+
+html[data-theme="dark"] .cofre-module .pm-avatar--dev { color: #93c5fd; }
+html[data-theme="dark"] .cofre-module .pm-avatar--erp { color: #5eead4; }
+html[data-theme="dark"] .cofre-module .pm-avatar--infra { color: #7dd3fc; }
+html[data-theme="dark"] .cofre-module .pm-avatar--finance { color: #fcd34d; }
+html[data-theme="dark"] .cofre-module .pm-avatar--social { color: #fca5a5; }
+html[data-theme="dark"] .cofre-module .pm-avatar--email { color: #86efac; }
+
+/* Tabela Diretório do Cofre */
+.cofre-module .pm-table-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: var(--sh-xs);
+}
+
+.cofre-module .pm-table-head {
+  display: grid;
+  grid-template-columns: minmax(280px, 1.9fr) minmax(130px, 0.75fr) minmax(145px, 0.8fr) 230px;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.7rem 1.25rem;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.71rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.cofre-module .pm-table-head__right {
+  text-align: right;
+  padding-right: 0.35rem;
+}
+
+.cofre-module .pm-row {
+  display: grid;
+  grid-template-columns: minmax(280px, 1.9fr) minmax(130px, 0.75fr) minmax(145px, 0.8fr) 230px;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.82rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.cofre-module .pm-row:last-child {
+  border-bottom: none;
+}
+
+.cofre-module .pm-row:hover {
+  background: color-mix(in srgb, var(--bg-secondary) 70%, var(--bg-card));
+}
+
+.cofre-module .pm-row.is-open {
+  background: color-mix(in srgb, var(--color-primary-light) 45%, var(--bg-card));
+}
+
+html[data-theme="dark"] .cofre-module .pm-row.is-open {
+  background: color-mix(in srgb, var(--color-primary) 12%, var(--bg-card));
+}
+
+.cofre-module .pm-row:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--color-primary);
+}
+
+.cofre-module .pm-row--skeleton {
+  display: flex;
+  cursor: default;
+}
+
+.cofre-module .pm-row__service {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.cofre-module .pm-star-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 140ms ease, background-color 140ms ease;
+}
+
+.cofre-module .pm-star-btn:hover {
+  background: var(--bg-secondary);
+  color: #d97706;
+}
+
+.cofre-module .pm-star-btn.is-fav {
+  color: #d97706;
+}
+
+.cofre-module .pm-row__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+  min-width: 0;
+}
+
+.cofre-module .pm-row__name {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cofre-module .pm-row__sub {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.cofre-module .pm-row__domain {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  max-width: 100%;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.cofre-module .pm-row__domain span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cofre-module .pm-row__domain:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+
+.cofre-module .pm-row__domain-empty {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cofre-module .pm-cat-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.58rem;
+  border-radius: 6px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.cofre-module .pm-row__creds {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.cofre-module .pm-count-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.cofre-module .pm-2fa-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.26rem;
+  padding: 0.22rem 0.5rem;
+  border-radius: 999px;
+  background: var(--success-bg);
+  color: var(--success-text);
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cofre-module .pm-row__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+
+.cofre-module .pm-open-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  height: 31px;
+  padding: 0 0.7rem;
+  margin-right: 0.25rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 0.77rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.cofre-module .pm-row:hover .pm-open-pill,
+.cofre-module .pm-open-pill:hover {
+  background: var(--text-primary);
+  border-color: var(--text-primary);
+  color: var(--bg-card);
+}
+
+.cofre-module .pm-icon-btn {
+  width: 31px;
+  height: 31px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 130ms ease, color 130ms ease, border-color 130ms ease;
+}
+
+.cofre-module .pm-icon-btn:hover {
+  background: var(--bg-secondary);
+  border-color: var(--border);
+  color: var(--text-primary);
+}
+
+.cofre-module .pm-icon-btn.is-fav {
+  color: #d97706;
+}
+
+.cofre-module .pm-icon-btn--danger:hover {
+  background: var(--danger-bg);
+  border-color: color-mix(in srgb, var(--danger-text) 25%, transparent);
+  color: var(--danger-text);
+}
+
+.cofre-module .pm-table-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.65rem 1.25rem;
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border);
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.cofre-module .pm-table-foot strong {
+  color: var(--text-primary);
+}
+
+.cofre-module .pm-table-foot__right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* ==========================================================================
+   SLIDE-OVER DRAWER DE CREDENCIAIS (DIREITA)
+   ========================================================================== */
+@keyframes pmDrawerSlideIn {
+  from {
+    transform: translateX(28px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.cofre-module .pm-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(15, 23, 42, 0.36);
+  backdrop-filter: blur(2px);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.cofre-module .pm-drawer {
+  width: min(560px, 100vw);
+  height: 100vh;
+  background: var(--bg-card);
+  border-left: 1px solid var(--border);
+  box-shadow: -12px 0 36px rgba(0, 0, 0, 0.16);
+  display: flex;
+  flex-direction: column;
+  animation: pmDrawerSlideIn 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cofre-module .pm-drawer__head {
+  padding: 1.2rem 1.35rem 1rem;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  background: var(--bg-card);
+}
+
+.cofre-module .pm-drawer__head-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.cofre-module .pm-drawer__app-id {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.cofre-module .pm-drawer__title-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  min-width: 0;
+}
+
+.cofre-module .pm-drawer__title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.cofre-module .pm-drawer__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.cofre-module .pm-drawer__url {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+.cofre-module .pm-drawer__url:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.cofre-module .pm-drawer__url-empty {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.cofre-module .pm-drawer__desc {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.cofre-module .pm-drawer__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.cofre-module .pm-drawer__toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.cofre-module .pm-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.3rem 0.45rem;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.cofre-module .pm-back-btn:hover {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.cofre-module .pm-drawer__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1.15rem 1.35rem 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  background: var(--bg-secondary);
+}
+
+.cofre-module .pm-drawer__form {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.1rem;
+}
+
+.cofre-module .pm-drawer-search {
+  position: relative;
+}
+
+.cofre-module .pm-drawer-search__icon {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.cofre-module .pm-drawer-search__input {
+  width: 100%;
+  height: 36px;
+  padding: 0 0.75rem 0 2.15rem;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+}
+
+.cofre-module .pm-drawer-search__input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.cofre-module .pm-drawer__empty {
+  margin: auto 0;
+  padding: 2.5rem 1rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.cofre-module .pm-drawer__empty-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cofre-module .pm-drawer__empty h3 {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.cofre-module .pm-drawer__empty p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+/* Credenciais dentro do Drawer */
+.cofre-module .pm-cred-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.cofre-module .pm-cred-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.95rem 1.05rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  box-shadow: var(--sh-xs);
+}
+
+.cofre-module .pm-cred-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.cofre-module .pm-cred-card__title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.cofre-module .pm-cred-card__title {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.cofre-module .pm-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.14rem 0.48rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.cofre-module .pm-badge--exclusive {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+}
+
+.cofre-module .pm-badge--2fa {
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+
+.cofre-module .pm-cred-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.12rem;
+  flex-shrink: 0;
+}
+
+.cofre-module .pm-cred-url {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  text-decoration: none;
+  margin-top: -0.3rem;
+}
+
+.cofre-module .pm-cred-url:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+
+.cofre-module .pm-fields {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--bg-secondary);
+}
+
+.cofre-module .pm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  padding: 0.6rem 0.8rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.cofre-module .pm-field:last-child {
+  border-bottom: none;
+}
+
+.cofre-module .pm-field__label {
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.cofre-module .pm-field__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.cofre-module .pm-field__val {
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  word-break: break-all;
+}
+
+.cofre-module .pm-field__val--pwd {
+  letter-spacing: 0.06em;
+}
+
+.cofre-module .pm-field__group {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex-shrink: 0;
+}
+
+.cofre-module .pm-action-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  height: 28px;
+  padding: 0 0.62rem;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 130ms ease, border-color 130ms ease, color 130ms ease;
+}
+
+.cofre-module .pm-action-chip:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--bg-secondary);
+}
+
+.cofre-module .pm-action-chip--solid {
+  background: var(--text-primary);
+  border-color: var(--text-primary);
+  color: var(--bg-card);
+}
+
+.cofre-module .pm-action-chip--solid:hover:not(:disabled) {
+  opacity: 0.9;
+  background: var(--text-primary);
+  border-color: var(--text-primary);
+  color: var(--bg-card);
+}
+
+.cofre-module .pm-action-chip.is-ok {
+  background: var(--success-bg);
+  border-color: color-mix(in srgb, var(--success-text) 35%, transparent);
+  color: var(--success-text);
+}
+
+/* 2FA */
+.cofre-module .pm-2fa-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  padding: 0.6rem 0.8rem;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--success-bg) 55%, var(--bg-card));
+  border: 1px solid color-mix(in srgb, var(--success-text) 20%, var(--border));
+}
+
+.cofre-module .pm-2fa-box__info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+}
+
+.cofre-module .pm-2fa-box__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--success-text);
+}
+
+.cofre-module .pm-2fa-box__loc {
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+.cofre-module .pm-2fa-box__totp {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.cofre-module .pm-totp-code {
+  font-family: var(--font-mono);
+  font-size: 0.96rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--text-primary);
+  padding: 0.2rem 0.5rem;
+  border-radius: 7px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+}
+
+.cofre-module .pm-totp-sec {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+/* Observações independentes */
+.cofre-module .pm-notes {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+}
+
+.cofre-module .pm-notes__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.62rem;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cofre-module .pm-notes__btn:hover {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.cofre-module .pm-notes__content {
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  border-radius: 8px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Responsividade */
+@media (max-width: 920px) {
+  .cofre-module .pm-table-head {
+    display: none;
+  }
+
+  .cofre-module .pm-row {
+    grid-template-columns: 1fr auto;
+    row-gap: 0.55rem;
+  }
+
+  .cofre-module .pm-row__service {
+    grid-column: 1 / -1;
+  }
+
+  .cofre-module .pm-row__cat,
+  .cofre-module .pm-row__creds {
+    grid-column: 1 / 2;
+  }
+
+  .cofre-module .pm-row__actions {
+    grid-column: 2 / 3;
+    grid-row: 2 / 4;
+  }
+}

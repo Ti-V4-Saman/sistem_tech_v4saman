@@ -568,7 +568,7 @@ interface CredentialFormProps {
   onNotify: (msg: string, type: 'success' | 'error') => void;
 }
 
-function CredentialForm({
+export function CredentialForm({
   app,
   credentialToEdit,
   onCancel,
