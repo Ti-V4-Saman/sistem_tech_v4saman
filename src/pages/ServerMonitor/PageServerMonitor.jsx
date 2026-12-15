@@ -60,10 +60,35 @@ function buildSquareTooltip(item) {
 }
 
 function metricTone(value, warnAt = 80, critAt = 92) {
-  if (value === null || value === undefined) return "";
-  if (value >= critAt) return "srv-metric--critical";
-  if (value >= warnAt) return "srv-metric--warning";
-  return "srv-metric--ok";
+  if (value === null || value === undefined) return "neutral";
+  if (value >= critAt) return "critical";
+  if (value >= warnAt) return "warning";
+  return "ok";
+}
+
+function computeServerUptime(history = []) {
+  if (!history.length) return null;
+  const healthy = history.filter((item) => item.status === "online" || item.status === "warning").length;
+  return Number(((healthy / history.length) * 100).toFixed(1));
+}
+
+function ResourceBar({ label, value, sublabel, warnAt = 80, critAt = 92, compact = false }) {
+  const tone = metricTone(value, warnAt, critAt);
+  const pct = value !== null && value !== undefined ? Math.max(0, Math.min(100, value)) : 0;
+  return (
+    <div className={`srv-res ${compact ? "srv-res--compact" : ""}`}>
+      <div className="srv-res__head">
+        <span className="srv-res__label">{label}</span>
+        <span className={`srv-res__val srv-res__val--${tone} tabular-nums`}>
+          {value !== null && value !== undefined ? `${value.toFixed(1)}%` : "N/D"}
+          {sublabel && <small>{sublabel}</small>}
+        </span>
+      </div>
+      <div className="srv-res__track" aria-hidden="true">
+        <span className={`srv-res__fill srv-res__fill--${tone}`} style={{ width: `${pct}%` }} />
+      </div>
+    </div>
+  );
 }
 
 function ServerFormModal({ serverToEdit, onClose, onSaved }) {
@@ -267,6 +292,7 @@ function ServerFormModal({ serverToEdit, onClose, onSaved }) {
 
 export default function PageServerMonitor() {
   const [tab, setTab] = useState("status");
+  const [viewMode, setViewMode] = useState(() => localStorage.getItem("techhub.serverView") || "list");
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -525,32 +551,32 @@ export default function PageServerMonitor() {
         </div>
       ) : tab === "status" ? (
         <>
-          <section className="srv-kpi-grid">
-            <article className="srv-kpi">
+          <section className="srv-strip" aria-label="Resumo operacional dos servidores">
+            <div className="srv-strip__item">
               <span>Servidores ativos</span>
               <strong className="tabular-nums">{summary.active} / {summary.total}</strong>
-            </article>
-            <article className="srv-kpi srv-kpi--online">
+            </div>
+            <div className="srv-strip__item srv-strip__item--online">
               <span>Online</span>
               <strong className="tabular-nums">{summary.online}</strong>
-            </article>
-            <article className="srv-kpi srv-kpi--warning">
+            </div>
+            <div className="srv-strip__item srv-strip__item--warning">
               <span>Em atenção</span>
               <strong className="tabular-nums">{summary.warning}</strong>
-            </article>
-            <article className="srv-kpi srv-kpi--danger">
+            </div>
+            <div className="srv-strip__item srv-strip__item--danger">
               <span>Crítico / Offline</span>
               <strong className="tabular-nums">{summary.critical}</strong>
-            </article>
-            <article className="srv-kpi">
+            </div>
+            <div className="srv-strip__item">
               <span>Uptime recente</span>
               <strong className="tabular-nums">
                 {summary.uptime24h !== null ? `${summary.uptime24h.toFixed(1)}%` : "—"}
               </strong>
-            </article>
+            </div>
           </section>
 
-          <div className="audit-toolbar">
+          <div className="srv-toolbar">
             <label className="audit-search">
               <Icons.Search />
               <input
@@ -560,35 +586,63 @@ export default function PageServerMonitor() {
                 placeholder="Buscar servidor por nome, IP ou observação..."
               />
             </label>
-            <div className="audit-filters">
-              <button
-                type="button"
-                className={`audit-pill ${statusFilter === "all" ? "is-active" : ""}`}
-                onClick={() => setStatusFilter("all")}
-              >
-                Todos ({servers.length})
-              </button>
-              <button
-                type="button"
-                className={`audit-pill ${statusFilter === "online" ? "is-active" : ""}`}
-                onClick={() => setStatusFilter("online")}
-              >
-                Online ({summary.online})
-              </button>
-              <button
-                type="button"
-                className={`audit-pill ${statusFilter === "problem" ? "is-active" : ""}`}
-                onClick={() => setStatusFilter("problem")}
-              >
-                Com alerta ({summary.warning + summary.critical})
-              </button>
-              <button
-                type="button"
-                className={`audit-pill ${statusFilter === "paused" ? "is-active" : ""}`}
-                onClick={() => setStatusFilter("paused")}
-              >
-                Pausados ({summary.paused || 0})
-              </button>
+
+            <div className="srv-toolbar__right">
+              <div className="audit-filters">
+                <button
+                  type="button"
+                  className={`audit-pill ${statusFilter === "all" ? "is-active" : ""}`}
+                  onClick={() => setStatusFilter("all")}
+                >
+                  Todos ({servers.length})
+                </button>
+                <button
+                  type="button"
+                  className={`audit-pill ${statusFilter === "online" ? "is-active" : ""}`}
+                  onClick={() => setStatusFilter("online")}
+                >
+                  Online ({summary.online})
+                </button>
+                <button
+                  type="button"
+                  className={`audit-pill ${statusFilter === "problem" ? "is-active" : ""}`}
+                  onClick={() => setStatusFilter("problem")}
+                >
+                  Com alerta ({summary.warning + summary.critical})
+                </button>
+                <button
+                  type="button"
+                  className={`audit-pill ${statusFilter === "paused" ? "is-active" : ""}`}
+                  onClick={() => setStatusFilter("paused")}
+                >
+                  Pausados ({summary.paused || 0})
+                </button>
+              </div>
+
+              <div className="srv-view-switch" role="group" aria-label="Formato de visualização">
+                <button
+                  type="button"
+                  className={`srv-view-btn ${viewMode === "list" ? "is-active" : ""}`}
+                  onClick={() => {
+                    setViewMode("list");
+                    localStorage.setItem("techhub.serverView", "list");
+                  }}
+                  title="Visualização em lista (Status Page)"
+                >
+                  Lista
+                </button>
+                <button
+                  type="button"
+                  className={`srv-view-btn ${viewMode === "cards" ? "is-active" : ""}`}
+                  onClick={() => {
+                    setViewMode("cards");
+                    localStorage.setItem("techhub.serverView", "cards");
+                  }}
+                  title="Visualização em cards"
+                >
+                  Cards
+                </button>
+              </div>
             </div>
           </div>
 
@@ -615,6 +669,141 @@ export default function PageServerMonitor() {
                 </button>
               )}
             </div>
+          ) : viewMode === "list" ? (
+            <div className="srv-list">
+              {filteredServers.map((srv) => {
+                const meta = STATUS_META[srv.status] || STATUS_META.unknown;
+                const paddedHistory = [
+                  ...Array.from({ length: Math.max(0, TOTAL_SLOTS - srv.history.length) }, () => null),
+                  ...srv.history.slice(-TOTAL_SLOTS),
+                ];
+                const isCheckingThis = checkingServerId === srv.id;
+                const uptimePct = computeServerUptime(srv.history);
+
+                return (
+                  <article key={srv.id} className={`srv-row srv-row--${srv.status}`}>
+                    <div className="srv-row__ident">
+                      <span className={`srv-dot ${meta.dot}`} />
+                      <div className="srv-row__names">
+                        <div className="srv-row__title-line">
+                          <h3>{srv.name}</h3>
+                          <span className={`badge ${meta.cls}`}>{meta.label}</span>
+                          {srv.checkDocker && srv.metrics.dockerRunning !== null && (
+                            <span className={`srv-docker-tag ${srv.metrics.dockerUnhealthy > 0 ? "is-bad" : ""}`}>
+                              Docker {srv.metrics.dockerRunning}
+                              {srv.metrics.dockerUnhealthy > 0 ? ` (${srv.metrics.dockerUnhealthy} falha)` : ""}
+                            </span>
+                          )}
+                        </div>
+                        <div className="srv-row__meta">
+                          <span className="srv-card__host">{srv.host}</span>
+                          <span>•</span>
+                          <span className="tabular-nums">Uptime {formatUptime(srv.metrics.uptimeSeconds)}</span>
+                          {srv.metrics.latencyMs !== null && (
+                            <>
+                              <span>•</span>
+                              <span className="tabular-nums">{srv.metrics.latencyMs} ms</span>
+                            </>
+                          )}
+                        </div>
+                        {srv.lastError && srv.isEnabled && (
+                          <div className="srv-row__error" role="alert">
+                            <Icons.AlertTriangle />
+                            <span>{srv.lastError}</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="srv-row__history">
+                      <div className="srv-squares srv-squares--clean" role="img" aria-label={`Histórico de ${srv.name}`}>
+                        {paddedHistory.map((item, idx) => (
+                          <span
+                            key={idx}
+                            className={`srv-sq srv-sq--${item ? item.status : "empty"}`}
+                            title={buildSquareTooltip(item)}
+                          />
+                        ))}
+                      </div>
+                      <div className="srv-row__history-foot">
+                        <span className="tabular-nums">
+                          {uptimePct !== null ? `${uptimePct.toFixed(1)}% uptime` : "Sem histórico"}
+                        </span>
+                        <span className="tabular-nums">{formatDateTime(srv.lastCheckedAt)}</span>
+                      </div>
+                    </div>
+
+                    <div className="srv-row__metrics">
+                      <ResourceBar
+                        label="CPU"
+                        value={srv.metrics.cpu}
+                        warnAt={80}
+                        critAt={settings?.cpuCriticalPercent || 95}
+                        compact
+                      />
+                      <ResourceBar
+                        label="RAM"
+                        value={srv.metrics.memory}
+                        sublabel={srv.metrics.memoryTotalGb !== null ? `${srv.metrics.memoryUsedGb?.toFixed(1)}/${srv.metrics.memoryTotalGb?.toFixed(1)}G` : null}
+                        warnAt={80}
+                        critAt={settings?.memoryCriticalPercent || 95}
+                        compact
+                      />
+                      <ResourceBar
+                        label="Disco"
+                        value={srv.metrics.disk}
+                        warnAt={85}
+                        critAt={settings?.diskCriticalPercent || 92}
+                        compact
+                      />
+                    </div>
+
+                    <div className="srv-row__actions">
+                      <button
+                        type="button"
+                        className="srv-icon-btn"
+                        onClick={() => void handleCheckNow(srv.id)}
+                        disabled={isCheckingThis || checkingAll}
+                        title={isCheckingThis ? "Verificando..." : "Verificar agora"}
+                        aria-label={`Verificar ${srv.name}`}
+                      >
+                        <Icons.Refresh />
+                      </button>
+                      <button
+                        type="button"
+                        className="srv-icon-btn"
+                        onClick={() => void handleToggleServer(srv)}
+                        title={srv.isEnabled ? "Pausar monitoramento" : "Ativar monitoramento"}
+                        aria-label={srv.isEnabled ? `Pausar ${srv.name}` : `Ativar ${srv.name}`}
+                      >
+                        <Icons.Power />
+                      </button>
+                      <button
+                        type="button"
+                        className="srv-icon-btn"
+                        onClick={() => {
+                          setEditingServer(srv);
+                          setModalOpen(true);
+                        }}
+                        title="Editar servidor"
+                        aria-label={`Editar ${srv.name}`}
+                      >
+                        <Icons.Edit />
+                      </button>
+                      <button
+                        type="button"
+                        className="srv-icon-btn srv-icon-btn--danger"
+                        onClick={() => void handleDeleteServer(srv)}
+                        title="Remover servidor"
+                        aria-label={`Remover ${srv.name}`}
+                      >
+                        <Icons.Trash />
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
           ) : (
             <div className="srv-grid">
               {filteredServers.map((srv) => {
@@ -624,16 +813,17 @@ export default function PageServerMonitor() {
                   ...srv.history.slice(-TOTAL_SLOTS),
                 ];
                 const isCheckingThis = checkingServerId === srv.id;
+                const uptimePct = computeServerUptime(srv.history);
 
                 return (
-                  <article key={srv.id} className={`srv-card srv-card--${srv.status}`}>
+                  <article key={srv.id} className={`srv-card srv-card--clean srv-card--${srv.status}`}>
                     <div className="srv-card__top">
                       <div className="srv-card__ident">
                         <div className="srv-card__title-row">
                           <span className={`srv-dot ${meta.dot}`} />
                           <h3>{srv.name}</h3>
                         </div>
-                        <span className="srv-card__host">{srv.sshUser}@{srv.host}:{srv.sshPort}</span>
+                        <span className="srv-card__host">{srv.host}</span>
                       </div>
                       <span className={`badge ${meta.cls}`}>{meta.label}</span>
                     </div>
@@ -645,13 +835,8 @@ export default function PageServerMonitor() {
                       </div>
                     )}
 
-                    {/* Barra de quadradinhos estilo Status Page */}
                     <div className="srv-history">
-                      <div className="srv-history__head">
-                        <span>Histórico recente ({srv.history.length} coletas)</span>
-                        <span className="tabular-nums">{formatDateTime(srv.lastCheckedAt)}</span>
-                      </div>
-                      <div className="srv-squares" role="img" aria-label={`Histórico de ${srv.name}`}>
+                      <div className="srv-squares srv-squares--clean" role="img" aria-label={`Histórico de ${srv.name}`}>
                         {paddedHistory.map((item, idx) => (
                           <span
                             key={idx}
@@ -660,87 +845,86 @@ export default function PageServerMonitor() {
                           />
                         ))}
                       </div>
-                    </div>
-
-                    <div className="srv-metrics">
-                      <div className={`srv-metric ${metricTone(srv.metrics.cpu, 80, settings?.cpuCriticalPercent || 95)}`}>
-                        <span>CPU</span>
-                        <strong className="tabular-nums">
-                          {srv.metrics.cpu !== null ? `${srv.metrics.cpu.toFixed(1)}%` : "N/D"}
-                        </strong>
-                      </div>
-                      <div className={`srv-metric ${metricTone(srv.metrics.memory, 80, settings?.memoryCriticalPercent || 95)}`}>
-                        <span>Memória</span>
-                        <strong className="tabular-nums">
-                          {srv.metrics.memory !== null ? `${srv.metrics.memory.toFixed(1)}%` : "N/D"}
-                        </strong>
-                        {srv.metrics.memoryTotalGb !== null && (
-                          <small className="tabular-nums">
-                            {srv.metrics.memoryUsedGb?.toFixed(1)}/{srv.metrics.memoryTotalGb?.toFixed(1)} GB
-                          </small>
-                        )}
-                      </div>
-                      <div className={`srv-metric ${metricTone(srv.metrics.disk, 85, settings?.diskCriticalPercent || 92)}`}>
-                        <span>Disco</span>
-                        <strong className="tabular-nums">
-                          {srv.metrics.disk !== null ? `${srv.metrics.disk.toFixed(1)}%` : "N/D"}
-                        </strong>
-                      </div>
-                      <div className="srv-metric">
-                        <span>Uptime</span>
-                        <strong className="tabular-nums">{formatUptime(srv.metrics.uptimeSeconds)}</strong>
-                        {srv.metrics.latencyMs !== null && (
-                          <small className="tabular-nums">{srv.metrics.latencyMs} ms</small>
-                        )}
+                      <div className="srv-history__head">
+                        <span className="tabular-nums">
+                          {uptimePct !== null ? `${uptimePct.toFixed(1)}% uptime` : "Sem histórico"}
+                        </span>
+                        <span className="tabular-nums">{formatDateTime(srv.lastCheckedAt)}</span>
                       </div>
                     </div>
 
-                    {srv.checkDocker && srv.metrics.dockerRunning !== null && (
-                      <div className="srv-docker-bar">
-                        <span>Docker: <strong>{srv.metrics.dockerRunning}</strong> em execução</span>
-                        {srv.metrics.dockerUnhealthy > 0 && (
-                          <span className="badge badge--danger">{srv.metrics.dockerUnhealthy} com falha</span>
+                    <div className="srv-bars-stack">
+                      <ResourceBar
+                        label="CPU"
+                        value={srv.metrics.cpu}
+                        warnAt={80}
+                        critAt={settings?.cpuCriticalPercent || 95}
+                      />
+                      <ResourceBar
+                        label="Memória"
+                        value={srv.metrics.memory}
+                        sublabel={srv.metrics.memoryTotalGb !== null ? `${srv.metrics.memoryUsedGb?.toFixed(1)} / ${srv.metrics.memoryTotalGb?.toFixed(1)} GB` : null}
+                        warnAt={80}
+                        critAt={settings?.memoryCriticalPercent || 95}
+                      />
+                      <ResourceBar
+                        label="Disco"
+                        value={srv.metrics.disk}
+                        warnAt={85}
+                        critAt={settings?.diskCriticalPercent || 92}
+                      />
+                    </div>
+
+                    <div className="srv-card__foot">
+                      <div className="srv-card__foot-meta tabular-nums">
+                        <span>{formatUptime(srv.metrics.uptimeSeconds)}</span>
+                        {srv.metrics.latencyMs !== null && <span>• {srv.metrics.latencyMs}ms</span>}
+                        {srv.checkDocker && srv.metrics.dockerRunning !== null && (
+                          <span>• Docker {srv.metrics.dockerRunning}</span>
                         )}
                       </div>
-                    )}
-
-                    <div className="srv-card__actions">
-                      <button
-                        type="button"
-                        className="btn btn--outline btn--sm"
-                        onClick={() => void handleCheckNow(srv.id)}
-                        disabled={isCheckingThis || checkingAll}
-                      >
-                        <Icons.Refresh />
-                        <span>{isCheckingThis ? "Verificando..." : "Testar"}</span>
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn--outline btn--sm"
-                        onClick={() => void handleToggleServer(srv)}
-                      >
-                        <Icons.Power />
-                        <span>{srv.isEnabled ? "Pausar" : "Ativar"}</span>
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn--outline btn--sm"
-                        onClick={() => {
-                          setEditingServer(srv);
-                          setModalOpen(true);
-                        }}
-                        aria-label={`Editar ${srv.name}`}
-                      >
-                        <Icons.Edit />
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn--outline btn--sm srv-btn-danger"
-                        onClick={() => void handleDeleteServer(srv)}
-                        aria-label={`Remover ${srv.name}`}
-                      >
-                        <Icons.Trash />
-                      </button>
+                      <div className="srv-row__actions">
+                        <button
+                          type="button"
+                          className="srv-icon-btn"
+                          onClick={() => void handleCheckNow(srv.id)}
+                          disabled={isCheckingThis || checkingAll}
+                          title={isCheckingThis ? "Verificando..." : "Verificar agora"}
+                          aria-label={`Verificar ${srv.name}`}
+                        >
+                          <Icons.Refresh />
+                        </button>
+                        <button
+                          type="button"
+                          className="srv-icon-btn"
+                          onClick={() => void handleToggleServer(srv)}
+                          title={srv.isEnabled ? "Pausar monitoramento" : "Ativar monitoramento"}
+                          aria-label={srv.isEnabled ? `Pausar ${srv.name}` : `Ativar ${srv.name}`}
+                        >
+                          <Icons.Power />
+                        </button>
+                        <button
+                          type="button"
+                          className="srv-icon-btn"
+                          onClick={() => {
+                            setEditingServer(srv);
+                            setModalOpen(true);
+                          }}
+                          title="Editar servidor"
+                          aria-label={`Editar ${srv.name}`}
+                        >
+                          <Icons.Edit />
+                        </button>
+                        <button
+                          type="button"
+                          className="srv-icon-btn srv-icon-btn--danger"
+                          onClick={() => void handleDeleteServer(srv)}
+                          title="Remover servidor"
+                          aria-label={`Remover ${srv.name}`}
+                        >
+                          <Icons.Trash />
+                        </button>
+                      </div>
                     </div>
                   </article>
                 );
