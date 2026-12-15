@@ -1528,7 +1528,8 @@ html[data-theme="dark"] .metric-card__icon--purple {
 /* ── 11. AUDITORIA GERAL DO TECHOPS (SUPER-ADMIN) ── */
 .content-wrapper:has(.audit-page) {
   max-width: 78rem;
-  margin: 0;
+  width: 100%;
+  margin: 0 auto;
 }
 
 .audit-page {
@@ -1815,7 +1816,8 @@ html[data-theme="dark"] .audit-pill.is-active {
 /* ── 12. MONITORAMENTO DE SERVIDORES V4 (STATUS PAGE + QUADRADINHOS) ── */
 .content-wrapper:has(.srv-page) {
   max-width: 78rem;
-  margin: 0;
+  width: 100%;
+  margin: 0 auto;
 }
 
 .srv-page {

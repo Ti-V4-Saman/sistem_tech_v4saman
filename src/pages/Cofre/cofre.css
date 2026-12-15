@@ -62,10 +62,11 @@
 .cofre-module .btn:hover:not(:disabled) { transform: none; }
 .cofre-module .page-title { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.4px; }
 
-/* Mantém o módulo Cofre alinhado à esquerda (rente ao menu), preservando a largura original */
+/* Mantém o módulo Cofre centralizado no mesmo padrão das demais telas */
 .content-wrapper:has(.cofre-module) {
   max-width: 78rem;
-  margin: 0;
+  width: 100%;
+  margin: 0 auto;
 }
 
 /* Cabeçalho e abas do módulo */
@@ -341,7 +342,7 @@ html[data-theme="dark"] .cofre-module .data-table tbody tr:hover { background: v
 .cofre-module .container {
   width: 100%;
   max-width: 78rem;
-  margin: 0;
+  margin: 0 auto;
   padding: 0;
   display: flex;
   flex-direction: column;
