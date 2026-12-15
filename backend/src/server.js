@@ -8,6 +8,7 @@ import { createApp } from './http/app.js';
 import { bootstrapAccessModel } from './modules/users/profile.service.js';
 import { syncExternalData } from './modules/integrations/sync.service.js';
 import { rescheduleServerMonitor } from './modules/server-monitor/monitor.service.js';
+import { rescheduleFinancialAlerts } from './modules/financial/financial.service.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const EKYTE_WORKER_PATH = path.resolve(__dirname, './workers/ekyte-sync.worker.js');
@@ -93,6 +94,9 @@ app.listen(env.port, async () => {
 
   // Inicializa o scheduler de monitoramento de servidores/droplets
   await rescheduleServerMonitor();
+
+  // Inicializa o alerta diário de vencimentos do módulo Financeiro
+  await rescheduleFinancialAlerts();
 
   // Sincronização em segundo plano das integrações (com trava anti-sobreposição, a cada 3 minutos)
   const externalSyncMs = Math.max(60_000, Number(process.env.EXTERNAL_SYNC_INTERVAL_MS || 3 * 60 * 1000));

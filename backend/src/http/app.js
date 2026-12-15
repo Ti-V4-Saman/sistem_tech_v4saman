@@ -24,6 +24,7 @@ import { controlAreaRoutes } from '../modules/control-area/routes.js';
 import { ekyteBiRoutes } from '../modules/ekyte-bi/routes.js';
 import { auditLogRoutes } from '../modules/audit-logs/routes.js';
 import { serverMonitorRoutes } from '../modules/server-monitor/routes.js';
+import { financialRoutes } from '../modules/financial/routes.js';
 import { cofreGatewayRoutes } from '../modules/cofre-gateway/routes.js';
 
 export function createApp() {
@@ -63,6 +64,7 @@ export function createApp() {
   app.use('/api/control-area', controlAreaRoutes);
   app.use('/api/audit-logs', auditLogRoutes);
   app.use('/api/server-monitor', serverMonitorRoutes);
+  app.use('/api/financial', financialRoutes);
   app.use(ekyteBiRoutes);
 
   app.use(notFound);

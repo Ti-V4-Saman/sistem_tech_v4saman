@@ -2895,3 +2895,279 @@ html[data-theme="dark"] .srv-range__option.is-selected {
   opacity: 0.6;
   transition: opacity 160ms ease;
 }
+
+/* ==========================================================================
+   13. MÓDULO FINANCEIRO DE FERRAMENTAS / SAAS
+   ========================================================================== */
+.fin-tabs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.fin-month-nav {
+  display: inline-flex;
+  align-items: center;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  overflow: hidden;
+  box-shadow: var(--sh-xs);
+}
+
+.fin-month-nav__btn {
+  width: 34px;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 130ms ease, color 130ms ease;
+}
+
+.fin-month-nav__btn:hover {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.fin-month-nav__label {
+  height: 100%;
+  padding: 0 12px;
+  border: none;
+  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  min-width: 146px;
+  text-align: center;
+}
+
+.fin-month-nav__label:hover {
+  background: var(--bg-secondary);
+}
+
+.fin-strip .srv-strip__item {
+  gap: 4px;
+}
+
+.fin-strip__sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.fin-progress-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--bg-secondary);
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.fin-progress-track span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-primary);
+  transition: width 220ms ease;
+}
+
+.srv-strip__item--online .fin-progress-track span {
+  background: var(--success-text);
+}
+
+.fin-alert-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.fin-alert-banner.is-danger {
+  background: var(--danger-bg);
+  border-color: color-mix(in srgb, var(--danger-text) 28%, transparent);
+  color: var(--danger-text);
+}
+
+.fin-alert-banner.is-warning {
+  background: var(--warning-bg);
+  border-color: color-mix(in srgb, var(--warning-text) 28%, transparent);
+  color: var(--warning-text);
+}
+
+.fin-alert-banner__text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fin-select-sm {
+  height: 36px;
+  padding: 0 28px 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fin-cell-tool {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fin-cell-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.fin-status-col {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.fin-nf-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+.fin-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+/* Dashboard Financeiro */
+.fin-dash-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.fin-panel {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: var(--sh-xs);
+}
+
+.fin-panel--wide {
+  grid-column: 1 / -1;
+}
+
+.fin-panel__head h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.fin-panel__head p {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.fin-chart-box {
+  width: 100%;
+  min-height: 250px;
+}
+
+.fin-breakdown-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fin-breakdown-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.fin-breakdown-item__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--text-primary);
+}
+
+.fin-breakdown-item__sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.fin-empty-muted {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* Modais Financeiro */
+.fin-modal {
+  max-width: 680px;
+}
+
+.fin-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.fin-rate-preview {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.fin-rate-preview strong {
+  color: var(--text-primary);
+}
+
+@media (max-width: 900px) {
+  .fin-dash-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .fin-grid-3 {
+    grid-template-columns: 1fr;
+  }
+}

@@ -517,6 +517,78 @@ export const api = {
     });
   },
 
+  // Módulo Financeiro de Ferramentas / SaaS (super-admin)
+  getFinancialOverview: async (month = "") => {
+    const qs = month ? `?month=${encodeURIComponent(month)}` : "";
+    return request(`/financial/overview${qs}`);
+  },
+
+  refreshFinancialExchangeRate: async () => {
+    return request("/financial/exchange-rate/refresh", { method: "POST" });
+  },
+
+  createFinancialTool: async (payload) => {
+    return request("/financial/tools", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateFinancialTool: async (id, payload) => {
+    return request(`/financial/tools/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  deleteFinancialTool: async (id) => {
+    return request(`/financial/tools/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+  },
+
+  confirmFinancialPayment: async (payload) => {
+    return request("/financial/payments/confirm", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  unconfirmFinancialPayment: async (payload) => {
+    return request("/financial/payments/unconfirm", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateFinancialSettings: async (payload) => {
+    return request("/financial/settings", {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  testFinancialWebhook: async () => {
+    return request("/financial/settings/test-webhook", { method: "POST" });
+  },
+
+  sendFinancialAlertsNow: async () => {
+    return request("/financial/alerts/send-now", { method: "POST" });
+  },
+
+  createFinancialRecharge: async (payload) => {
+    return request("/financial/recharges", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  deleteFinancialRecharge: async (id) => {
+    return request(`/financial/recharges/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+  },
+
   getAuditLogs: async ({ limit = 150, search = "", category = "all" } = {}) => {
     const params = new URLSearchParams({ limit: String(limit), category });
     if (search.trim()) params.set("search", search.trim());
